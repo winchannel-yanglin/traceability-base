@@ -1,0 +1,2055 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.TraceMdmQrCodeMapper">
+    <insert id="insertBatch">
+        insert into trace_mdm_qr_code (
+        bead_barcode,
+        qr_code,
+        replacement_qr_code,
+        gy_do_number,
+        grouping_qr_code,
+        sap_material_number,
+        timestamp,
+        time_zone,
+        complete_flag,
+        order_code,
+        sp_code,
+        sp_name,
+        source,
+        created_by,
+        created_time,
+        is_deleted,
+        version,
+        sku_code,
+        production_week,
+        order_type,
+        sold_to,
+        rtm_order,
+        rtm_status
+        ) VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.beadBarcode},
+
+            #{item.qrCode},
+
+            #{item.replacementQrCode},
+
+            #{item.gyDoNumber},
+
+            #{item.groupingQrCode},
+
+            #{item.sapMaterialNumber},
+
+            #{item.timestamp},
+
+            #{item.timeZone},
+
+            #{item.completeFlag},
+
+            #{item.orderCode},
+
+            #{item.spCode},
+
+            #{item.spName},
+
+            #{item.source},
+
+            #{item.createdBy},
+
+            #{item.createdTime},
+
+            #{item.isDeleted},
+
+            #{item.version},
+
+            #{item.skuCode},
+
+            #{item.productionWeek},
+
+            #{item.orderType},
+
+            #{item.soldTo},
+
+            #{item.rtmOrder},
+
+            #{item.rtmStatus}
+            )
+        </foreach>
+    </insert>
+
+    <select id="getDataStatisticsByTime" resultType="com.winchannel.traceability.commons.domain.traceability.vo.DataStatisticsVo">
+        WITH tr1 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'SP'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr2 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'SP'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr3 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'REL'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr4 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'REL'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr5 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'CDC'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr6 AS (
+        SELECT
+        pm.tire_serial_no,
+        pm.production_week
+        FROM
+        trace_mdm_qr_code qr
+        LEFT JOIN trace_prod_material pm on qr.bead_barcode = pm.tire_serial_no AND pm.is_deleted = 0
+        )
+        SELECT
+        <!--       物料号-->
+        qr.sap_material_number,
+        <!--      组码(发货单号)-->
+        qr.gy_do_number,
+        <!--      条形码-->
+        qr.bead_barcode,
+        <!--        二维码-->
+        qr.qr_code,
+        <!--      CDC装箱清单-->
+        qr.grouping_qr_code,
+        <!--      CDC出库名称-->
+        t5.cust_name AS cdc_out_factory_name,
+        <!--      CDC出库坐标-->
+        t5.gps_lat AS cdc_out_gps_lat,
+        t5.gps_lon AS cdc_out_gps_lon,
+        <!--      sp 入库名称-->
+        t1.cust_name AS sp_in_factory_name,
+        <!--      sp 入库坐标-->
+        t1.gps_lat AS sp_in_gps_lat,
+        t1.gps_lon AS sp_in_gps_lon,
+        <!--      sp 出库名称-->
+        t2.cust_name AS sp_out_factory_name,
+        <!--      sp 出库坐标-->
+        t2.gps_lat AS sp_out_gps_lat,
+        t2.gps_lon AS sp_out_gps_lon,
+        <!--        SP编码-->
+        qr.sp_code,
+        <!--       服务商名称-->
+        qr.sp_name,
+        <!--       服务商入库时间-->
+        t1.time_stamp AS sp_inbound_time,
+        <!--     服务商出库时间-->
+        t2.time_stamp AS sp_outbound_time,
+        <!--       订单号-->
+        t2.order_no,
+        <!--      门店 入库名称-->
+        t3.cust_name AS rtl_in_factory_name,
+        <!--      门店  入库坐标-->
+        t3.gps_lat AS rtl_in_gps_lat,
+        t3.gps_lon AS rtl_in_gps_lon,
+        <!--      门店  出库名称-->
+        t4.cust_name AS rtl_out_factory_name,
+        <!--      门店  出库坐标-->
+        t4.gps_lat AS rtl_out_gps_lat,
+        t4.gps_lon AS rtl_out_gps_lon,
+        <!--        零售商名称-->
+        t3.cust_name,
+        <!--      门店入库时间-->
+        t3.time_stamp AS retail_inbound_time,
+        <!--      门店商出库时间-->
+        t4.time_stamp AS retail_outbound_time,
+        <!--        是否售出-->
+        qr.complete_flag,
+        <!--        积分标识 默认1无 2有-->
+        qr.integral_flag,
+        <!-- DOT -->
+        t6.production_week
+        FROM
+        trace_mdm_qr_code qr
+        LEFT JOIN tr1 t1 ON qr.bead_barcode = t1.bead_barcode
+        LEFT JOIN tr2 t2 ON qr.bead_barcode = t2.bead_barcode
+        LEFT JOIN tr3 t3 ON qr.bead_barcode = t3.bead_barcode
+        LEFT JOIN tr4 t4 ON qr.bead_barcode = t4.bead_barcode
+        LEFT JOIN tr5 t5 ON qr.bead_barcode = t5.bead_barcode
+        LEFT JOIN tr6 t6 ON qr.bead_barcode = t6.tire_serial_no
+        where qr.is_deleted=0
+        and (CURRENT_DATE - qr.created_time::date)= 0
+        ORDER BY qr.created_time DESC
+    </select>
+
+
+    <select id="getDataStatistics"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.DataStatisticsDto"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.DataStatisticsVo">
+        WITH
+        tr1 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        sap_custno,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'SP'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr2 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        sap_custno,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        r.order_confirmation_time,
+        r.order_shipment_time,
+        r.order_delivery_time
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT JOIN trace_rtm_order_time_record r ON r.order_code = trace_trans.order_no
+        WHERE
+        cust_type = 'CDC'
+        AND trans_type in  ('out','return' )<!-- 已出库和已退回数据-->
+        AND trace_trans.is_deleted = 0
+        ),
+        tr3 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        trace_trans.cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        c.rel_type
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT join base_customer_info c on trace_trans.sap_custno = c.cust_code
+        WHERE
+        trace_trans.cust_type = 'REL'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr4 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        trace_trans.cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        c.rel_type
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT join base_customer_info c on trace_trans.sap_custno = c.cust_code
+        WHERE
+        trace_trans.cust_type = 'REL'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr5 AS (
+        SELECT
+        top 1
+        g.gps_lon,
+        g.gps_lat,
+        trace_trans.order_no,
+        trace_trans.cust_name,
+        trace_trans.qr_code,
+        trace_trans.time_stamp,
+        trace_trans.bead_barcode,
+        g.factory_name,
+        i.rtm_plant
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT JOIN base_customer_info i ON i.cust_code = trace_trans.sap_custno
+        WHERE
+        trace_trans.cust_type  in ('CDC','SP')
+        AND trace_trans.trans_type = 'out'
+        AND trace_trans.is_deleted = 0 <!-- order by trace_trans.created_time desc -->
+        ),
+        tr6 AS (
+        SELECT
+        COUNT( tr.bead_barcode ) AS return_num,
+        tr.bead_barcode
+        FROM
+        trace_trans tr
+        WHERE
+        tr.cust_type in ('SP','CDC')
+        AND tr.trans_type = 'return'
+        AND tr.is_deleted = 0
+        GROUP BY
+        tr.bead_barcode
+        )
+        SELECT
+        <!--       物料号-->
+        qr.sap_material_number,
+        <!--      组码(发货单号)-->
+        qr.gy_do_number,
+        qr.order_type,
+        <!--      条形码-->
+        qr.bead_barcode,
+        <!--        二维码-->
+        qr.qr_code,
+        <!--      CDC装箱清单-->
+        qr.grouping_qr_code,
+        <!--        &#45;&#45;发货工厂代码-->
+        CASE WHEN t5.rtm_plant IS NULL THEN dict.warehouse_code
+        ELSE LEFT (t5.rtm_plant, 4) END rtm_plant  ,
+        <!--      CDC出库名称 trace中没有则根据用户登陆信息为准-->
+        CASE WHEN t5.cust_name IS NULL THEN dict.warehouse_name
+        ELSE t5.cust_name END cdc_out_factory_name  ,
+        <!--     CDC出库时间-->
+        qr.timestamp AS cdc_outbound_time,
+        <!--      CDC出库坐标-->
+        t5.gps_lat AS cdc_out_gps_lat,
+        t5.gps_lon AS cdc_out_gps_lon,
+        <!--      sp 入库编码-->
+        t1.sap_custno sp_in_factory_no,
+        <!--      sp 入库名称-->
+        t1.cust_name AS sp_in_factory_name,
+        <!--      sp 入库坐标-->
+        t1.gps_lat AS sp_in_gps_lat,
+        t1.gps_lon AS sp_in_gps_lon,
+        <!--      sp 入库编码-->
+        t2.sap_custno sp_out_factory_no,
+        <!--      sp 出库名称-->
+        t2.cust_name AS sp_out_factory_name,
+        <!--      sp 出库坐标-->
+        t2.gps_lat AS sp_out_gps_lat,
+        t2.gps_lon AS sp_out_gps_lon,
+        <!--        SP编码-->
+        rtm.sp_code,
+        <!--       服务商名称-->
+        rtm.sp_name,
+        <!--       服务商入库时间-->
+        t1.time_stamp AS sp_inbound_time,
+        <!--     服务商出库时间-->
+        t2.time_stamp AS sp_outbound_time,
+        <!--       订单号-->
+        qr.rtm_order as orderNo,
+        <!--       RTM确认时间-->
+        CASE WHEN t7.order_source = 'TMCAR' THEN null else t7.order_confirmation_time end as order_confirmation_time,
+        <!--       RTM发货时间-->
+        t7.order_shipment_time,
+        <!--       RTM送达时间-->
+        t7.order_delivery_time,
+        <!--      门店 入库名称-->
+        t3.cust_name AS rtl_in_factory_name,
+        <!--      入库门店类型-->
+        t3.rel_type  AS rel_in_rel_type,
+        <!--      门店  入库坐标-->
+        t3.gps_lat AS rtl_in_gps_lat,
+        t3.gps_lon AS rtl_in_gps_lon,
+        <!--      门店  出库名称-->
+        t4.cust_name AS rtl_out_factory_name,
+        <!--      出库门店类型-->
+        t4.rel_type as rel_out_rel_type,
+        <!--      门店  出库坐标-->
+        t4.gps_lat AS rtl_out_gps_lat,
+        t4.gps_lon AS rtl_out_gps_lon,
+        <!--        零售商名称-->
+        t3.cust_name,
+        <!--      门店入库时间-->
+        t3.time_stamp AS retail_inbound_time,
+        <!--      门店商出库时间-->
+        t4.time_stamp AS retail_outbound_time,
+        <!--        是否售出-->
+        qr.complete_flag,
+        <!--        积分标识 默认1无 2有-->
+        qr.integral_flag,
+        <!-- DOT -->
+        qr.production_week,
+        <!-- 退回次数 -->
+        CASE WHEN t6.return_num IS NULL THEN 0
+        ELSE t6.return_num END return_num,
+        <!-- 仓库是否串货 -->
+        case when qr.collusion_flag = '2' then 'Y'
+        when qr.collusion_flag = '1' then 'N'
+        else '' end collusion_flag,
+        <!-- 服务商 是否串货 -->
+        case when qr.rel_collusion_flag = '1' then 'Y'
+        when qr.rel_collusion_flag = '0' then 'N'
+        else 'N' end rel_collusion_flag,
+        <!--二维码来源-->
+        qr.source
+        FROM
+        warehouse_dict  dict
+        INNER JOIN rtm_order_master_data rtm on dict.warehouse_code = rtm.cdc_code and dict.is_delete = '0' AND rtm.is_deleted= 0
+        RIGHT JOIN trace_mdm_qr_code qr on rtm.order_no = qr.rtm_order
+        LEFT JOIN tr1 t1 ON qr.bead_barcode = t1.bead_barcode and qr.qr_code = t1.qr_code
+        LEFT JOIN tr2 t2 ON qr.bead_barcode = t2.bead_barcode and qr.qr_code = t2.qr_code and qr.order_code = t2.order_no <!-- 解决同一条形码，但是订单号不一致 -->
+        LEFT JOIN tr3 t3 ON qr.bead_barcode = t3.bead_barcode and qr.qr_code = t3.qr_code
+        LEFT JOIN tr4 t4 ON qr.bead_barcode = t4.bead_barcode and qr.qr_code = t4.qr_code
+        LEFT JOIN tr5 t5 ON qr.bead_barcode = t5.bead_barcode and qr.qr_code = t5.qr_code
+        LEFT JOIN tr6 t6 ON qr.bead_barcode = t6.bead_barcode
+        LEFT JOIN trace_rtm_order_time_record t7 ON rtm.order_no = t7.order_code AND t7.is_deleted= 0
+        <where>
+            qr.is_deleted=0
+            <if test="statistics.returnFlag !=null and statistics.returnFlag !='' and statistics.returnFlag == 1">
+                AND t6.return_num is not null
+            </if>
+            <if test="statistics.returnFlag !=null and statistics.returnFlag !='' and statistics.returnFlag == 0">
+                AND t6.return_num is null
+            </if>
+            <if test="spCodeList != null and spCodeList != ''">
+                AND rtm.sp_code in (${spCodeList})
+            </if>
+            <if test="statistics.sapMaterialNumber != null and statistics.sapMaterialNumber != ''">
+                AND qr.sap_material_number = #{statistics.sapMaterialNumber}
+            </if>
+            <if test="statistics.integralFlag != null and statistics.integralFlag != ''">
+                AND qr.integral_flag = #{statistics.integralFlag}
+            </if>
+            <if test="statistics.beadBarcode != null and statistics.beadBarcode != ''">
+                AND qr.bead_barcode = #{statistics.beadBarcode}
+            </if>
+            <if test="statistics.spName != null and statistics.spName != ''">
+                AND rtm.sp_name like #{statistics.spName}
+            </if>
+            <if test="statistics.qrCode != null and statistics.qrCode != ''">
+                AND qr.qr_code = #{statistics.qrCode}
+            </if>
+            <if test="statistics.productionWeek != null and statistics.productionWeek != ''">
+                AND qr.production_week = #{statistics.productionWeek}
+            </if>
+            <if test="statistics.gyDoNumber != null and statistics.gyDoNumber != ''">
+                AND qr.gy_do_number = #{statistics.gyDoNumber}
+            </if>
+            <if test="statistics.orderNo != null and statistics.orderNo != ''">
+                AND qr.rtm_order = #{statistics.orderNo}
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != null and statistics.spInboundTime.start != '' and statistics.spInboundTime.end != null and statistics.spInboundTime.end != '' ">
+                    AND LEFT(t1.time_stamp, 10) BETWEEN #{statistics.spInboundTime.start} and #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start != null and statistics.spOutboundTime.start != '' and statistics.spOutboundTime.end != null and statistics.spOutboundTime.end != '' ">
+                    AND LEFT(t2.time_stamp, 10) BETWEEN #{statistics.spOutboundTime.start} and #{statistics.spOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != null and statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end != null and statistics.retailInboundTime.end != '' ">
+                    AND LEFT(t3.time_stamp, 10) BETWEEN #{statistics.retailInboundTime.start} and #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start != null and statistics.retailOutboundTime.start != '' and statistics.retailOutboundTime.end != null and statistics.retailOutboundTime.end != '' ">
+                    AND LEFT(t4.time_stamp, 10) BETWEEN #{statistics.retailOutboundTime.start} and #{statistics.retailOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.completeFlag != null">
+                <if test="statistics.completeFlag == 1">
+                    AND qr.complete_flag = 'X'
+                </if>
+                <if test="statistics.completeFlag == 2">
+                    AND qr.complete_flag is null
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != '' and statistics.spInboundTime.end == ''">
+                    AND LEFT(t1.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.spInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start == '' and statistics.spInboundTime.end != ''">
+                    AND LEFT(t1.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start != '' and statistics.spOutboundTime.end == ''">
+                    AND LEFT(t2.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.spOutboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start == '' and statistics.spOutboundTime.end != ''">
+                    AND LEFT(t2.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end == ''">
+                    AND LEFT(t3.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.retailInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start == '' and statistics.retailInboundTime.end != ''">
+                    AND LEFT(t3.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start != '' and statistics.retailOutboundTime.end == ''">
+                    AND LEFT(t4.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.retailOutboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start == '' and statistics.retailOutboundTime.end != ''">
+                    AND LEFT(t4.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.retailOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.rtlInFactoryName != null and statistics.rtlInFactoryName != ''">
+                AND  t3.cust_name like #{statistics.rtlInFactoryName}
+            </if>
+            <!-- 直送全量数据统计,增加天猫订单数据 -->
+            <if test="statistics.orderType != null and statistics.orderType != '' and  statistics.orderChannel == null ">
+                AND  qr.order_type in ('1','2','3','4','5')
+            </if>
+            <if test=" statistics.orderChannel == 1 ">
+                AND  qr.order_type = '1'
+            </if>
+            <if test=" statistics.orderChannel == 2 ">
+                AND  qr.order_type = '2'
+            </if>
+            <if test=" statistics.orderChannel == 3 ">
+                AND  qr.order_type = '3'
+            </if>
+            <if test=" statistics.orderChannel == 4 ">
+                AND  qr.order_type = '4'
+            </if>
+            <if test=" statistics.orderChannel == 5 ">
+                AND  qr.order_type = '5'
+            </if>
+            <if test="statistics.cdcOutboundTimeDto != null">
+                <if test="statistics.cdcOutboundTimeDto.start != '' and statistics.cdcOutboundTimeDto.end == ''">
+                    <!--AND LEFT(qr.timestamp, 10) <![CDATA[ >= ]]> #{statistics.cdcOutboundTimeDto.start} -->
+                    AND (
+                    (qr.source = 'cdc_rdc_link'
+                    AND REPLACE(LEFT(qr.timestamp, 10), '-', '') <![CDATA[ >= ]]> #{statistics.cdcOutboundTimeDto.start}
+                    )
+                    or
+                    ( qr.source = 'warehouse_link'
+                    AND try_convert(BIGINT, qr.timestamp) <![CDATA[ >= ]]>  #{statistics.cdcOutboundTimeDto.longStart}
+                    )
+                    )
+                </if>
+            </if>
+            <if test="statistics.cdcOutboundTimeDto != null">
+                <if test="statistics.cdcOutboundTimeDto.start == '' and statistics.cdcOutboundTimeDto.end != ''">
+                    <!--AND LEFT(qr.timestamp, 10) <![CDATA[ <= ]]> #{statistics.cdcOutboundTimeDto.end} -->
+                    AND (
+                    (qr.source = 'cdc_rdc_link'
+                    AND REPLACE(LEFT(qr.timestamp, 10), '-', '')<![CDATA[ <= ]]>  #{statistics.cdcOutboundTimeDto.end}
+                    )
+                    or
+                    ( qr.source = 'warehouse_link'
+                    AND try_convert(BIGINT, qr.timestamp) <![CDATA[ <= ]]>  #{statistics.cdcOutboundTimeDto.longEnd}
+                    )
+                    )
+                </if>
+            </if>
+            <if test="statistics.cdcOutboundTimeDto != null">
+                <if test="statistics.cdcOutboundTimeDto.start != '' and statistics.cdcOutboundTimeDto.end != ''">
+                    AND (
+                            (qr.source = 'cdc_rdc_link'
+                            AND REPLACE(LEFT(qr.timestamp, 10), '-', '') <![CDATA[ >= ]]> #{statistics.cdcOutboundTimeDto.start}
+                            AND REPLACE(LEFT(qr.timestamp, 10), '-', '')<![CDATA[ <= ]]>  #{statistics.cdcOutboundTimeDto.end}
+                            )
+                            or
+                            ( qr.source = 'warehouse_link'
+                            AND try_convert(BIGINT, qr.timestamp) <![CDATA[ >= ]]>  #{statistics.cdcOutboundTimeDto.longStart}
+                            AND try_convert(BIGINT, qr.timestamp) <![CDATA[ <= ]]>  #{statistics.cdcOutboundTimeDto.longEnd}
+                            )
+                    )
+
+                </if>
+            </if>
+        </where>
+        ORDER BY qr.id DESC
+        <choose>
+            <when test="offset != null and offset >= 0 and size != null and size >= 0">
+                offset  #{offset} rows fetch next #{size} rows only;
+            </when>
+        </choose>
+    </select>
+
+
+    <select id="getDataStatisticsCount"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.DataStatisticsDto"
+            resultType="java.lang.Integer">
+        WITH
+        tr1 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        sap_custno,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'SP'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr2 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        sap_custno,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        r.order_confirmation_time,
+        r.order_shipment_time,
+        r.order_delivery_time
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT JOIN trace_rtm_order_time_record r ON r.order_code = trace_trans.order_no
+        WHERE
+        cust_type = 'CDC'
+        AND trans_type in  ('out','return' )<!-- 已出库和已退回数据-->
+        AND trace_trans.is_deleted = 0
+        ),
+        tr3 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        trace_trans.cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        c.rel_type
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT join base_customer_info c on trace_trans.sap_custno = c.cust_code
+        WHERE
+        trace_trans.cust_type = 'REL'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr4 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        trace_trans.cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        c.rel_type
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT join base_customer_info c on trace_trans.sap_custno = c.cust_code
+        WHERE
+        trace_trans.cust_type = 'REL'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr5 AS (
+        SELECT
+        top 1
+        g.gps_lon,
+        g.gps_lat,
+        trace_trans.order_no,
+        trace_trans.cust_name,
+        trace_trans.qr_code,
+        trace_trans.time_stamp,
+        trace_trans.bead_barcode,
+        g.factory_name,
+        i.rtm_plant
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT JOIN base_customer_info i ON i.cust_code = trace_trans.sap_custno
+        WHERE
+        trace_trans.cust_type in ('CDC','SP')
+        AND trace_trans.trans_type = 'out'
+        AND trace_trans.is_deleted = 0 order by trace_trans.created_time desc
+        ),
+        tr6 AS (
+        SELECT
+        COUNT( tr.bead_barcode ) AS return_num,
+        tr.bead_barcode
+        FROM
+        trace_trans tr
+        WHERE
+        tr.cust_type in ('SP','CDC')
+        AND tr.trans_type = 'return'
+        AND tr.is_deleted = 0
+        GROUP BY
+        tr.bead_barcode
+        )
+        SELECT
+          count (0)
+        FROM
+        rtm_order_master_data rtm
+        RIGHT JOIN trace_mdm_qr_code qr on rtm.order_no = qr.rtm_order AND rtm.is_deleted= 0
+        LEFT JOIN tr1 t1 ON qr.bead_barcode = t1.bead_barcode and qr.qr_code = t1.qr_code
+        LEFT JOIN tr2 t2 ON qr.bead_barcode = t2.bead_barcode and qr.qr_code = t2.qr_code and qr.order_code = t2.order_no <!-- 解决同一条形码，但是订单号不一致 -->
+        LEFT JOIN tr3 t3 ON qr.bead_barcode = t3.bead_barcode and qr.qr_code = t3.qr_code
+        LEFT JOIN tr4 t4 ON qr.bead_barcode = t4.bead_barcode and qr.qr_code = t4.qr_code
+        LEFT JOIN tr5 t5 ON qr.bead_barcode = t5.bead_barcode and qr.qr_code = t5.qr_code
+        LEFT JOIN tr6 t6 ON qr.bead_barcode = t6.bead_barcode
+        LEFT JOIN trace_rtm_order_time_record t7 ON rtm.order_no = t7.order_code AND t7.is_deleted= 0
+        <where>
+            qr.is_deleted=0
+            <if test="statistics.returnFlag !=null and statistics.returnFlag !='' and statistics.returnFlag == 1">
+                AND t6.return_num is not null
+            </if>
+            <if test="statistics.returnFlag !=null and statistics.returnFlag !='' and statistics.returnFlag == 0">
+                AND t6.return_num is null
+            </if>
+            <if test="spCodeList != null and spCodeList != ''">
+                AND rtm.sp_code in (${spCodeList})
+            </if>
+            <if test="statistics.sapMaterialNumber != null and statistics.sapMaterialNumber != ''">
+                AND qr.sap_material_number = #{statistics.sapMaterialNumber}
+            </if>
+            <if test="statistics.integralFlag != null and statistics.integralFlag != ''">
+                AND qr.integral_flag = #{statistics.integralFlag}
+            </if>
+            <if test="statistics.beadBarcode != null and statistics.beadBarcode != ''">
+                AND qr.bead_barcode = #{statistics.beadBarcode}
+            </if>
+            <if test="statistics.spName != null and statistics.spName != ''">
+                AND rtm.sp_name like #{statistics.spName}
+            </if>
+            <if test="statistics.qrCode != null and statistics.qrCode != ''">
+                AND qr.qr_code = #{statistics.qrCode}
+            </if>
+            <if test="statistics.productionWeek != null and statistics.productionWeek != ''">
+                AND qr.production_week = #{statistics.productionWeek}
+            </if>
+            <if test="statistics.gyDoNumber != null and statistics.gyDoNumber != ''">
+                AND qr.gy_do_number = #{statistics.gyDoNumber}
+            </if>
+            <if test="statistics.orderNo != null and statistics.orderNo != ''">
+                AND qr.rtm_order = #{statistics.orderNo}
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != null and statistics.spInboundTime.start != '' and statistics.spInboundTime.end != null and statistics.spInboundTime.end != '' ">
+                    AND LEFT(t1.time_stamp, 10) BETWEEN #{statistics.spInboundTime.start} and #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start != null and statistics.spOutboundTime.start != '' and statistics.spOutboundTime.end != null and statistics.spOutboundTime.end != '' ">
+                    AND LEFT(t2.time_stamp, 10) BETWEEN #{statistics.spOutboundTime.start} and #{statistics.spOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != null and statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end != null and statistics.retailInboundTime.end != '' ">
+                    AND LEFT(t3.time_stamp, 10) BETWEEN #{statistics.retailInboundTime.start} and #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start != null and statistics.retailOutboundTime.start != '' and statistics.retailOutboundTime.end != null and statistics.retailOutboundTime.end != '' ">
+                    AND LEFT(t4.time_stamp, 10) BETWEEN #{statistics.retailOutboundTime.start} and #{statistics.retailOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.completeFlag != null">
+                <if test="statistics.completeFlag == 1">
+                    AND qr.complete_flag = 'X'
+                </if>
+                <if test="statistics.completeFlag == 2">
+                    AND qr.complete_flag is null
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != '' and statistics.spInboundTime.end == ''">
+                    AND LEFT(t1.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.spInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start == '' and statistics.spInboundTime.end != ''">
+                    AND LEFT(t1.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start != '' and statistics.spOutboundTime.end == ''">
+                    AND LEFT(t2.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.spOutboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start == '' and statistics.spOutboundTime.end != ''">
+                    AND LEFT(t2.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end == ''">
+                    AND LEFT(t3.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.retailInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start == '' and statistics.retailInboundTime.end != ''">
+                    AND LEFT(t3.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start != '' and statistics.retailOutboundTime.end == ''">
+                    AND LEFT(t4.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.retailOutboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start == '' and statistics.retailOutboundTime.end != ''">
+                    AND LEFT(t4.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.retailOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.rtlInFactoryName != null and statistics.rtlInFactoryName != ''">
+                AND  t3.cust_name like #{statistics.rtlInFactoryName}
+            </if>
+            <!-- 直送全量数据统计,增加天猫订单数据 -->
+            <if test="statistics.orderType != null and statistics.orderType != '' and  statistics.orderChannel == null ">
+                AND  qr.order_type in ('1','2','3','4','5')
+            </if>
+            <if test=" statistics.orderChannel == 1 ">
+                AND  qr.order_type = '1'
+            </if>
+            <if test=" statistics.orderChannel == 2 ">
+                AND  qr.order_type = '2'
+            </if>
+            <if test=" statistics.orderChannel == 3 ">
+                AND  qr.order_type = '3'
+            </if>
+            <if test=" statistics.orderChannel == 4 ">
+                AND  qr.order_type = '4'
+            </if>
+            <if test=" statistics.orderChannel == 5 ">
+                AND  qr.order_type = '5'
+            </if>
+            <if test="statistics.cdcOutboundTimeDto != null">
+                <if test="statistics.cdcOutboundTimeDto.start != '' and statistics.cdcOutboundTimeDto.end == ''">
+                    <!--AND LEFT(qr.timestamp, 10) <![CDATA[ >= ]]> #{statistics.cdcOutboundTimeDto.start} -->
+                    AND (
+                    (qr.source = 'cdc_rdc_link'
+                    AND REPLACE(LEFT(qr.timestamp, 10), '-', '') <![CDATA[ >= ]]> #{statistics.cdcOutboundTimeDto.start}
+                    )
+                    or
+                    ( qr.source = 'warehouse_link'
+                    AND try_convert(BIGINT, qr.timestamp) <![CDATA[ >= ]]>  #{statistics.cdcOutboundTimeDto.longStart}
+                    )
+                    )
+                </if>
+            </if>
+            <if test="statistics.cdcOutboundTimeDto != null">
+                <if test="statistics.cdcOutboundTimeDto.start == '' and statistics.cdcOutboundTimeDto.end != ''">
+                    <!--AND LEFT(qr.timestamp, 10) <![CDATA[ <= ]]> #{statistics.cdcOutboundTimeDto.end} -->
+                    AND (
+                    (qr.source = 'cdc_rdc_link'
+                    AND REPLACE(LEFT(qr.timestamp, 10), '-', '')<![CDATA[ <= ]]>  #{statistics.cdcOutboundTimeDto.end}
+                    )
+                    or
+                    ( qr.source = 'warehouse_link'
+                    AND try_convert(BIGINT, qr.timestamp) <![CDATA[ <= ]]>  #{statistics.cdcOutboundTimeDto.longEnd}
+                    )
+                    )
+                </if>
+            </if>
+            <if test="statistics.cdcOutboundTimeDto != null">
+                <if test="statistics.cdcOutboundTimeDto.start != '' and statistics.cdcOutboundTimeDto.end != ''">
+                    AND (
+                    (qr.source = 'cdc_rdc_link'
+                    AND REPLACE(LEFT(qr.timestamp, 10), '-', '') <![CDATA[ >= ]]> #{statistics.cdcOutboundTimeDto.start}
+                    AND REPLACE(LEFT(qr.timestamp, 10), '-', '')<![CDATA[ <= ]]>  #{statistics.cdcOutboundTimeDto.end}
+                    )
+                    or
+                    ( qr.source = 'warehouse_link'
+                    AND try_convert(BIGINT, qr.timestamp) <![CDATA[ >= ]]>  #{statistics.cdcOutboundTimeDto.longStart}
+                    AND try_convert(BIGINT, qr.timestamp) <![CDATA[ <= ]]>  #{statistics.cdcOutboundTimeDto.longEnd}
+                    )
+                    )
+
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="queryAfterSaleReturnOrderCount"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.AfterSaleReturnOrderDto"
+            resultType="java.lang.Integer">
+        select
+            count(0)
+        from trace_trans ts
+         inner join rtm_order_master_data rd on ts.order_no=rd.order_no
+         inner join rtm_order_master_data_details rds on rd.order_no=rds.order_no and rd.gy_do_number=rds.gy_do_number
+         inner join(
+            select * from (
+                select
+                    row_number() over(partition by order_no order by created_time desc) as inx_id,
+                    qr_code,
+                    bead_barcode,
+                    order_no,
+                    trans_type,
+                    is_deleted,
+                    time_stamp,
+                    refund_trace_optype
+                from trace_trans
+                where trans_type='out' and is_deleted=1
+            )ttp where ttp.inx_id=1
+        ) ts1 on ts.order_no=ts1.order_no
+        <where>
+            ts.is_deleted=0 and ts.trans_type='return'
+            and ts.refund_trace_optype='4'
+            <if test="afterSale.skuCode != null and afterSale.skuCode != ''">
+                AND rds.sku_code = #{afterSale.skuCode}
+            </if>
+            <if test="afterSale.barCode != null and afterSale.barCode != ''">
+                AND ts.bead_barcode = #{afterSale.barCode}
+            </if>
+            <if test="afterSale.qrCode != null and afterSale.qrCode != ''">
+                AND ts.qr_code = #{afterSale.qrCode}
+            </if>
+            <if test="afterSale.orderNo != null and afterSale.orderNo != ''">
+                AND ts.order_no like CONCAT('%',#{afterSale.orderNo},'%')
+            </if>
+            <if test="afterSale.orderStatus != null and afterSale.orderStatus != '' and afterSale.orderStatus != '0'">
+                AND rd.second_level_order_status = #{afterSale.orderStatus}
+            </if>
+            <if test="afterSale.cdcOutboundTimeDto != null">
+                <if test="afterSale.cdcOutboundTimeDto.start != null and afterSale.cdcOutboundTimeDto.start != '' and afterSale.cdcOutboundTimeDto.end != null and afterSale.cdcOutboundTimeDto.end != '' ">
+                    AND LEFT(ts1.time_stamp, 10) BETWEEN #{afterSale.cdcOutboundTimeDto.start} and #{afterSale.cdcOutboundTimeDto.end}
+                </if>
+            </if>
+            <if test="afterSale.cdcScanReturnTimeDto != null">
+                <if test="afterSale.cdcScanReturnTimeDto.start != null and afterSale.cdcScanReturnTimeDto.start != '' and afterSale.cdcScanReturnTimeDto.end != null and afterSale.cdcScanReturnTimeDto.end != '' ">
+                    AND LEFT(ts.time_stamp, 10) BETWEEN #{afterSale.cdcScanReturnTimeDto.start} and #{afterSale.cdcScanReturnTimeDto.end}
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="queryAfterSaleReturnOrder"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.AfterSaleReturnOrderDto"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.AfterSaleReturnOrderVo">
+        select
+            rds.sku_code as skuCode,
+            ts.bead_barcode as barCode,
+            ts.qr_code as qrCode,
+            ts.order_no as orderNo,
+            ts.gy_do_number as gyDoNumber,
+            CASE WHEN rd.second_level_order_status = '11' THEN
+            '已揽收'
+            WHEN rd.second_level_order_status = '12' THEN
+            '已发货'
+            WHEN rd.second_level_order_status = '13' THEN
+            '已送达'
+            WHEN rd.second_level_order_status = '19' THEN
+            '已完成'
+            WHEN rd.second_level_order_status = '28' THEN
+            '已取消' ELSE '已取消'
+            END orderStatus,
+            ts1.time_stamp as outBondTime,
+            ts.time_stamp as returnScanTime
+        from trace_trans ts
+        inner join rtm_order_master_data rd on ts.order_no=rd.order_no
+        inner join rtm_order_master_data_details rds on rd.order_no=rds.order_no and rd.gy_do_number=rds.gy_do_number
+        inner join(
+            select * from (
+                select
+                    row_number() over(partition by order_no order by created_time desc) as inx_id,
+                    qr_code,
+                    bead_barcode,
+                    order_no,
+                    trans_type,
+                    is_deleted,
+                    time_stamp,
+                    refund_trace_optype
+                    from trace_trans
+                where trans_type='out' and is_deleted=1
+            )ttp where ttp.inx_id=1
+        ) ts1 on ts.order_no=ts1.order_no and ts.qr_code=ts1.qr_code
+        <where>
+            ts.is_deleted=0 and ts.trans_type='return'
+            and ts.refund_trace_optype='4'
+            <if test="afterSale.skuCode != null and afterSale.skuCode != ''">
+                AND rds.sku_code = #{afterSale.skuCode}
+            </if>
+            <if test="afterSale.barCode != null and afterSale.barCode != ''">
+                AND ts.bead_barcode = #{afterSale.barCode}
+            </if>
+            <if test="afterSale.qrCode != null and afterSale.qrCode != ''">
+                AND ts.qr_code = #{afterSale.qrCode}
+            </if>
+            <if test="afterSale.orderNo != null and afterSale.orderNo != ''">
+                AND ts.order_no like CONCAT('%',#{afterSale.orderNo},'%')
+            </if>
+            <if test="afterSale.orderStatus != null and afterSale.orderStatus != '' and afterSale.orderStatus != '0'">
+                AND rd.second_level_order_status = #{afterSale.orderStatus}
+            </if>
+            <if test="afterSale.cdcOutboundTimeDto != null">
+                <if test="afterSale.cdcOutboundTimeDto.start != null and afterSale.cdcOutboundTimeDto.start != '' and afterSale.cdcOutboundTimeDto.end != null and afterSale.cdcOutboundTimeDto.end != '' ">
+                    AND LEFT(ts1.time_stamp, 10) BETWEEN #{afterSale.cdcOutboundTimeDto.start} and #{afterSale.cdcOutboundTimeDto.end}
+                </if>
+            </if>
+            <if test="afterSale.cdcScanReturnTimeDto != null">
+                <if test="afterSale.cdcScanReturnTimeDto.start != null and afterSale.cdcScanReturnTimeDto.start != '' and afterSale.cdcScanReturnTimeDto.end != null and afterSale.cdcScanReturnTimeDto.end != '' ">
+                    AND LEFT(ts.time_stamp, 10) BETWEEN #{afterSale.cdcScanReturnTimeDto.start} and #{afterSale.cdcScanReturnTimeDto.end}
+                </if>
+            </if>
+        </where>
+        order by ts.trans_id DESC
+        <choose>
+            <when test="offset != null and offset >= 0 and size != null and size >= 0">
+                offset  #{offset} rows fetch next #{size} rows only;
+            </when>
+        </choose>
+    </select>
+
+
+    <select id="getDataStatisticsAll"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.DataStatisticsDto"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.DataStatisticsVo">
+        WITH
+        tr1 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        sap_custno,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'SP'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr2 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        sap_custno,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        r.order_confirmation_time,
+        r.order_shipment_time,
+        r.order_delivery_time,
+        customer_gps_factory_name
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT JOIN trace_rtm_order_time_record r ON r.order_code = trace_trans.order_no
+        WHERE
+        cust_type = 'SP'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr3 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        trace_trans.cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        c.rel_type
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT join base_customer_info c on trace_trans.sap_custno = c.cust_code
+        WHERE
+        trace_trans.cust_type = 'REL'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr4 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        trace_trans.cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        c.rel_type
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT join base_customer_info c on trace_trans.sap_custno = c.cust_code
+        WHERE
+        trace_trans.cust_type = 'REL'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr5 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'CDC'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr6 AS (
+        SELECT
+        COUNT( tr.bead_barcode ) AS return_num,
+        tr.bead_barcode
+        FROM
+        trace_trans tr
+        WHERE
+        tr.cust_type = 'SP'
+        AND tr.trans_type = 'return'
+       <!-- AND tr.is_deleted = 0 -->
+        GROUP BY
+        tr.bead_barcode
+        ),
+        tr7 AS (
+        SELECT
+        CASE WHEN
+        tr.refund_trace_optype = '1' THEN
+        '整单退货'
+        WHEN tr.refund_trace_optype = '2' THEN
+        '逐条退货'
+        WHEN tr.refund_trace_optype = '3' THEN
+        '21天自动退货' ELSE tr.refund_trace_optype
+        END refund_trace_optype,
+        tr.bead_barcode,
+        tr.order_no
+        FROM
+        trace_trans tr
+        WHERE
+        tr.cust_type = 'SP'
+        AND tr.trans_type = 'return'
+        AND tr.is_deleted = 0
+        )
+
+        SELECT
+        <!--       物料号-->
+        qr.sap_material_number,
+        <!--      组码(发货单号)-->
+        qr.gy_do_number,
+        <!--      条形码-->
+        qr.bead_barcode,
+        <!--        二维码-->
+        qr.qr_code,
+        <!--        二维码长链接-->
+        <!--tlq.qr_code as long_qr_code,-->
+        <!--      CDC装箱清单-->
+        qr.grouping_qr_code,
+        <!--      CDC出库名称-->
+        t5.cust_name AS cdc_out_factory_name,
+        <!--      CDC出库坐标-->
+        t5.gps_lat AS cdc_out_gps_lat,
+        t5.gps_lon AS cdc_out_gps_lon,
+        <!--      sp 入库编码-->
+        t1.sap_custno sp_in_factory_no,
+        <!--      sp 入库名称-->
+        t1.cust_name AS sp_in_factory_name,
+        <!--      sp 入库坐标-->
+        t1.gps_lat AS sp_in_gps_lat,
+        t1.gps_lon AS sp_in_gps_lon,
+        <!--      sp 入库编码-->
+        t2.sap_custno sp_out_factory_no,
+        <!--      sp 出库名称-->
+        t2.cust_name AS sp_out_factory_name,
+        <!--      sp 出库坐标-->
+        t2.gps_lat AS sp_out_gps_lat,
+        t2.gps_lon AS sp_out_gps_lon,
+        <!--        SP编码-->
+        qr.sp_code,
+        <!--       服务商名称-->
+        qr.sp_name,
+        <!--       服务商入库时间-->
+        t1.time_stamp AS sp_inbound_time,
+        <!--     服务商出库时间-->
+        t2.time_stamp AS sp_outbound_time,
+        <!--       订单号-->
+        t2.order_no,
+        <!--       RTM确认时间-->
+        t2.order_confirmation_time,
+        <!--       RTM发货时间-->
+        t2.order_shipment_time,
+        <!--       RTM送达时间-->
+        t2.order_delivery_time,
+        <!-- 仓库是否串货 -->
+        t2.customer_gps_factory_name as customerGpsFactoryName,
+        <!--      门店 入库名称-->
+        t3.cust_name AS rtl_in_factory_name,
+        <!--      入库门店类型-->
+        t3.rel_type  AS rel_in_rel_type,
+        <!--      门店  入库坐标-->
+        t3.gps_lat AS rtl_in_gps_lat,
+        t3.gps_lon AS rtl_in_gps_lon,
+        <!--      门店  出库名称-->
+        t4.cust_name AS rtl_out_factory_name,
+        <!--      出库门店类型-->
+        t4.rel_type as rel_out_rel_type,
+        <!--      门店  出库坐标-->
+        t4.gps_lat AS rtl_out_gps_lat,
+        t4.gps_lon AS rtl_out_gps_lon,
+        <!--        零售商名称-->
+        t3.cust_name,
+        <!--      门店入库时间-->
+        t3.time_stamp AS retail_inbound_time,
+        <!--      门店商出库时间-->
+        t4.time_stamp AS retail_outbound_time,
+        <!--        是否售出-->
+        qr.complete_flag,
+        <!--        积分标识 默认1无 2有-->
+        qr.integral_flag,
+        <!-- DOT -->
+        qr.production_week,
+        <!-- 退回次数 -->
+        CASE WHEN t6.return_num IS NULL THEN 0
+        ELSE t6.return_num END return_num,
+        <!-- 仓库是否串货 -->
+        case when qr.collusion_flag = '2' then 'Y'
+        when qr.collusion_flag = '1' then 'N'
+        else '' end collusion_flag,
+        <!-- 服务商 是否串货 -->
+        case when qr.rel_collusion_flag = '1' then 'Y'
+        when qr.rel_collusion_flag = '0' then 'N'
+        else 'N' end rel_collusion_flag,
+        t7.refund_trace_optype
+        FROM
+        trace_mdm_qr_code qr
+        <!-- LEFT JOIN trace_lable_qrcode tlq ON qr.qr_code = tlq.intercept_qr_code -->
+        LEFT JOIN tr1 t1 ON qr.bead_barcode = t1.bead_barcode and qr.qr_code = t1.qr_code
+        LEFT JOIN tr2 t2 ON qr.bead_barcode = t2.bead_barcode and qr.qr_code = t2.qr_code
+        LEFT JOIN tr3 t3 ON qr.bead_barcode = t3.bead_barcode and qr.qr_code = t3.qr_code
+        LEFT JOIN tr4 t4 ON qr.bead_barcode = t4.bead_barcode and qr.qr_code = t4.qr_code
+        LEFT JOIN tr5 t5 ON qr.bead_barcode = t5.bead_barcode and qr.qr_code = t5.qr_code
+        LEFT JOIN tr6 t6 ON qr.bead_barcode = t6.bead_barcode
+        LEFT JOIN tr7 t7 ON qr.bead_barcode = t7.bead_barcode and t1.order_no = t7.order_no
+        <where>
+            qr.is_deleted=0
+            <if test="statistics.returnFlag !=null and statistics.returnFlag !='' and statistics.returnFlag == 1">
+                AND t6.return_num is not null
+            </if>
+            <if test="statistics.returnFlag !=null and statistics.returnFlag !='' and statistics.returnFlag == 0">
+                AND t6.return_num is null
+            </if>
+            <if test="spCodeList != null and spCodeList != ''">
+                AND qr.sp_code in (${spCodeList})
+            </if>
+            <if test="statistics.sapMaterialNumber != null and statistics.sapMaterialNumber != ''">
+                AND qr.sap_material_number = #{statistics.sapMaterialNumber}
+            </if>
+            <if test="statistics.integralFlag != null and statistics.integralFlag != ''">
+                AND qr.integral_flag = #{statistics.integralFlag}
+            </if>
+            <if test="statistics.beadBarcode != null and statistics.beadBarcode != ''">
+                AND qr.bead_barcode = #{statistics.beadBarcode}
+            </if>
+            <if test="statistics.spName != null and statistics.spName != ''">
+                AND qr.sp_name like #{statistics.spName}
+            </if>
+            <if test="statistics.qrCode != null and statistics.qrCode != ''">
+                AND qr.qr_code = #{statistics.qrCode}
+            </if>
+            <if test="statistics.productionWeek != null and statistics.productionWeek != ''">
+                AND qr.production_week = #{statistics.productionWeek}
+            </if>
+            <if test="statistics.gyDoNumber != null and statistics.gyDoNumber != ''">
+                AND qr.gy_do_number = #{statistics.gyDoNumber}
+            </if>
+            <if test="statistics.orderNo != null and statistics.orderNo != ''">
+                AND t2.order_no = #{statistics.orderNo}
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != null and statistics.spInboundTime.start != '' and statistics.spInboundTime.end != null and statistics.spInboundTime.end != '' ">
+                    AND LEFT(t1.time_stamp, 10) BETWEEN #{statistics.spInboundTime.start} and #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start != null and statistics.spOutboundTime.start != '' and statistics.spOutboundTime.end != null and statistics.spOutboundTime.end != '' ">
+                    AND LEFT(t2.time_stamp, 10) BETWEEN #{statistics.spOutboundTime.start} and #{statistics.spOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != null and statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end != null and statistics.retailInboundTime.end != '' ">
+                    AND LEFT(t3.time_stamp, 10) BETWEEN #{statistics.retailInboundTime.start} and #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start != null and statistics.retailOutboundTime.start != '' and statistics.retailOutboundTime.end != null and statistics.retailOutboundTime.end != '' ">
+                    AND LEFT(t4.time_stamp, 10) BETWEEN #{statistics.retailOutboundTime.start} and #{statistics.retailOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.completeFlag != null">
+                <if test="statistics.completeFlag == 1">
+                    AND qr.complete_flag = 'X'
+                </if>
+                <if test="statistics.completeFlag == 2">
+                    AND qr.complete_flag is null
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != '' and statistics.spInboundTime.end == ''">
+                    AND LEFT(t1.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.spInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start == '' and statistics.spInboundTime.end != ''">
+                    AND LEFT(t1.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start != '' and statistics.spOutboundTime.end == ''">
+                    AND LEFT(t2.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.spOutboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start == '' and statistics.spOutboundTime.end != ''">
+                    AND LEFT(t2.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.spOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end == ''">
+                    AND LEFT(t3.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.retailInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start == '' and statistics.retailInboundTime.end != ''">
+                    AND LEFT(t3.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start != '' and statistics.retailOutboundTime.end == ''">
+                    AND LEFT(t4.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.retailOutboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start == '' and statistics.retailOutboundTime.end != ''">
+                    AND LEFT(t4.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.retailOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.rtlInFactoryName != null and statistics.rtlInFactoryName != ''">
+                AND  t3.cust_name like #{statistics.rtlInFactoryName}
+            </if>
+            <if test="statistics.orderType != null and statistics.orderType != ''">
+                AND  qr.order_type = #{statistics.orderType}
+            </if>
+
+            <if test="statistics.cdcOutboundTimeDto != null">
+                <if test="statistics.cdcOutboundTimeDto.start != '' and statistics.cdcOutboundTimeDto.end == ''">
+                    AND LEFT(t5.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.cdcOutboundTimeDto.start}
+                </if>
+            </if>
+            <if test="statistics.cdcOutboundTimeDto != null">
+                <if test="statistics.cdcOutboundTimeDto.start == '' and statistics.cdcOutboundTimeDto.end != ''">
+                    AND LEFT(t5.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.cdcOutboundTimeDto.end}
+                </if>
+            </if>
+            <if test="statistics.groupingQrCode != null and statistics.groupingQrCode != ''">
+                AND  qr.grouping_qr_code = #{statistics.groupingQrCode}
+            </if>
+        </where>
+        ORDER BY qr.id DESC
+        <choose>
+            <when test="offset != null and offset >= 0 and size != null and size >= 0">
+                offset  #{offset} rows fetch next #{size} rows only;
+            </when>
+        </choose>
+    </select>
+
+    <select id="getDataStatisticsCountAll"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.DataStatisticsDto"
+            resultType="java.lang.Integer">
+        WITH tr1 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'SP'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr2 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        r.order_confirmation_time,
+        r.order_shipment_time,
+        r.order_delivery_time
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT JOIN trace_rtm_order_time_record r ON r.order_code = trace_trans.order_no
+        WHERE
+        cust_type = 'SP'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr3 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        trace_trans.cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        c.rel_type
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT join base_customer_info c on trace_trans.sap_custno = c.cust_code
+        WHERE
+        trace_trans.cust_type = 'REL'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr4 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        trace_trans.cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        c.rel_type
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT join base_customer_info c on trace_trans.sap_custno = c.cust_code
+        WHERE
+        trace_trans.cust_type = 'REL'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr5 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'CDC'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr6 AS (
+        SELECT
+        COUNT( tr.bead_barcode ) AS return_num,
+        tr.bead_barcode
+        FROM
+        trace_trans tr
+        WHERE
+        tr.cust_type = 'SP'
+        AND tr.trans_type = 'return'
+        AND tr.is_deleted = 0
+        GROUP BY
+        tr.bead_barcode
+        )
+        SELECT
+        count(0)
+        FROM
+        trace_mdm_qr_code qr
+        <!-- LEFT JOIN trace_lable_qrcode tlq ON qr.qr_code = tlq.intercept_qr_code -->
+        LEFT JOIN tr1 t1 ON qr.bead_barcode = t1.bead_barcode and qr.qr_code = t1.qr_code
+        LEFT JOIN tr2 t2 ON qr.bead_barcode = t2.bead_barcode and qr.qr_code = t2.qr_code
+        LEFT JOIN tr3 t3 ON qr.bead_barcode = t3.bead_barcode and qr.qr_code = t3.qr_code
+        LEFT JOIN tr4 t4 ON qr.bead_barcode = t4.bead_barcode and qr.qr_code = t4.qr_code
+        LEFT JOIN tr5 t5 ON qr.bead_barcode = t5.bead_barcode and qr.qr_code = t5.qr_code
+        LEFT JOIN tr6 t6 ON qr.bead_barcode = t6.bead_barcode
+        <where>
+            qr.is_deleted=0
+            <if test="statistics.returnFlag !=null and statistics.returnFlag !='' and statistics.returnFlag == 1">
+                AND t6.return_num is not null
+            </if>
+            <if test="statistics.returnFlag !=null and statistics.returnFlag !='' and statistics.returnFlag == 0">
+                AND t6.return_num is null
+            </if>
+            <if test="spCodeList != null and spCodeList != ''">
+                AND qr.sp_code in (${spCodeList})
+            </if>
+            <if test="statistics.sapMaterialNumber != null and statistics.sapMaterialNumber != ''">
+                AND qr.sap_material_number = #{statistics.sapMaterialNumber}
+            </if>
+            <if test="statistics.integralFlag != null and statistics.integralFlag != ''">
+                AND qr.integral_flag = #{statistics.integralFlag}
+            </if>
+            <if test="statistics.beadBarcode != null and statistics.beadBarcode != ''">
+                AND qr.bead_barcode = #{statistics.beadBarcode}
+            </if>
+            <if test="statistics.spName != null and statistics.spName != ''">
+                AND qr.sp_name like #{statistics.spName}
+            </if>
+            <if test="statistics.qrCode != null and statistics.qrCode != ''">
+                AND qr.qr_code = #{statistics.qrCode}
+            </if>
+            <if test="statistics.productionWeek != null and statistics.productionWeek != ''">
+                AND qr.production_week = #{statistics.productionWeek}
+            </if>
+            <if test="statistics.gyDoNumber != null and statistics.gyDoNumber != ''">
+                AND qr.gy_do_number = #{statistics.gyDoNumber}
+            </if>
+            <if test="statistics.orderNo != null and statistics.orderNo != ''">
+                AND t2.order_no = #{statistics.orderNo}
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != null and statistics.spInboundTime.start != '' and statistics.spInboundTime.end != null and statistics.spInboundTime.end != '' ">
+                    AND LEFT(t1.time_stamp, 10) BETWEEN #{statistics.spInboundTime.start} and #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start != null and statistics.spOutboundTime.start != '' and statistics.spOutboundTime.end != null and statistics.spOutboundTime.end != '' ">
+                    AND LEFT(t2.time_stamp, 10) BETWEEN #{statistics.spOutboundTime.start} and #{statistics.spOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != null and statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end != null and statistics.retailInboundTime.end != '' ">
+                    AND LEFT(t3.time_stamp, 10) BETWEEN #{statistics.retailInboundTime.start} and #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start != null and statistics.retailOutboundTime.start != '' and statistics.retailOutboundTime.end != null and statistics.retailOutboundTime.end != '' ">
+                    AND LEFT(t4.time_stamp, 10) BETWEEN #{statistics.retailOutboundTime.start} and #{statistics.retailOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.completeFlag != null">
+                <if test="statistics.completeFlag == 1">
+                    AND qr.complete_flag = 'X'
+                </if>
+                <if test="statistics.completeFlag == 2">
+                    AND qr.complete_flag is null
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != '' and statistics.spInboundTime.end == ''">
+                    AND LEFT(t1.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.spInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start == '' and statistics.spInboundTime.end != ''">
+                    AND LEFT(t1.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start != '' and statistics.spOutboundTime.end == ''">
+                    AND LEFT(t2.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.spOutboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start == '' and statistics.spOutboundTime.end != ''">
+                    AND LEFT(t2.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.spOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end == ''">
+                    AND LEFT(t3.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.retailInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start == '' and statistics.retailInboundTime.end != ''">
+                    AND LEFT(t3.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start != '' and statistics.retailOutboundTime.end == ''">
+                    AND LEFT(t4.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.retailOutboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start == '' and statistics.retailOutboundTime.end != ''">
+                    AND LEFT(t4.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.retailOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.rtlInFactoryName != null and statistics.rtlInFactoryName != ''">
+                AND  t3.cust_name like #{statistics.rtlInFactoryName}
+            </if>
+            <if test="statistics.orderType != null and statistics.orderType != ''">
+                AND  qr.order_type = #{statistics.orderType}
+            </if>
+
+            <if test="statistics.cdcOutboundTimeDto != null">
+                <if test="statistics.cdcOutboundTimeDto.start != '' and statistics.cdcOutboundTimeDto.end == ''">
+                    AND LEFT(t5.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.cdcOutboundTimeDto.start}
+                </if>
+            </if>
+            <if test="statistics.cdcOutboundTimeDto != null">
+                <if test="statistics.cdcOutboundTimeDto.start == '' and statistics.cdcOutboundTimeDto.end != ''">
+                    AND LEFT(t5.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.cdcOutboundTimeDto.end}
+                </if>
+            </if>
+            <if test="statistics.groupingQrCode != null and statistics.groupingQrCode != ''">
+                AND  qr.grouping_qr_code = #{statistics.groupingQrCode}
+            </if>
+        </where>
+    </select>
+
+    <select id="getDnCodeList"  resultType="com.winchannel.traceability.commons.domain.traceability.vo.GetDnCodeVo">
+        SELECT
+        t.sku_code,
+        COUNT (*) AS skuNum,
+        MAX (tp.prod_name) AS skuName
+        FROM
+        trace_mdm_qr_code t
+        LEFT JOIN trace_mdm_product tp ON t.sku_code = tp.ext_code
+        WHERE
+        t.is_deleted = 0 AND tp.is_deleted = 0
+        <if test="source == 'warehouse_link'">
+            AND t.gy_do_number = #{getDnCodeListDto.dnCode}
+        </if>
+        <if test="source == 'cdc_rdc_link' ">
+            AND t.grouping_qr_code = #{getDnCodeListDto.dnCode}
+        </if>
+        <if test="source == 'warehouse_link' ">
+            AND t.sp_code = #{spCode}
+        </if>
+        <if test="source == 'sp_ship'">
+            AND t.gy_do_number = #{getDnCodeListDto.dnCode}
+        </if>
+        GROUP BY
+        t.sku_code
+    </select>
+
+    <select id="getQrCodeListByQrCodeOrBrCode"  resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceMdmQrCode">
+        select * from
+        trace_mdm_qr_code t
+        where
+        t.is_deleted = 0
+        AND
+        (
+        t.qr_code in
+        <foreach collection="qrcodeList" item="qItem" open="(" close=")" separator=",">
+            #{qItem}
+        </foreach>
+        or
+        t.bead_barcode in
+        <foreach collection="barcodeList" item="bItem" open="(" close=")" separator=",">
+            #{bItem}
+        </foreach>
+        )
+    </select>
+
+    <select id="getQrCodeListByQrCode"  resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceMdmQrCode">
+        select * from
+        trace_mdm_qr_code t
+        where
+        t.is_deleted = 0
+        AND
+        t.qr_code in
+        <foreach collection="qrcodeList" item="qItem" open="(" close=")" separator=",">
+            #{qItem}
+        </foreach>
+    </select>
+
+    <select id="getQrCodeListByBrCode"  resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceMdmQrCode">
+        select * from
+        trace_mdm_qr_code t
+        where
+        t.is_deleted = 0
+        AND
+        t.bead_barcode in
+        <foreach collection="barcodeList" item="bItem" open="(" close=")" separator=",">
+            #{bItem}
+        </foreach>
+    </select>
+
+    <select id="alertQueryTraceMdmQrCodeLable"  resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceMdmQrCode">
+        SELECT
+        q.qr_code,
+        q.created_time
+        FROM
+        trace_mdm_qr_code q
+        WHERE
+        (
+        SELECT
+        COUNT (1) AS num
+        FROM
+        trace_lable_qrcode lq
+        WHERE
+        q.qr_code = lq.intercept_qr_code
+        ) = 0
+    </select>
+
+    <select id="alertQueryTraceMdmQrCodeBarCode"  resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceMdmQrCode">
+        SELECT
+        q.bead_barcode,
+        q.created_time
+        FROM
+        trace_mdm_qr_code q
+        WHERE
+        (
+        SELECT
+        COUNT (1) AS num
+        FROM
+        trace_prod_material p
+        WHERE
+        q.bead_barcode =p.tire_serial_no
+        ) = 0
+    </select>
+
+    <select id="alertQueryTraceMdmQrCodeQrCode"  resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceMdmQrCode">
+        SELECT
+        q.qr_code,
+        q.created_time
+        FROM
+        trace_mdm_qr_code q
+        WHERE
+        (
+        SELECT
+        COUNT (1) AS num
+        FROM
+        trace_mdm_qr_code_hash h
+        WHERE
+        q.qr_code =h.QR_CODE
+        ) = 0
+    </select>
+
+
+    <select id="getCdcDataStatistics"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.CdcDataStatisticsDto"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.CdcDataStatisticsVo">
+        WITH tr1 AS (
+        SELECT
+<!--        &#45;&#45;工厂代码-->
+        i.rtm_plant,
+<!--        &#45;&#45;发货工厂名称-->
+        i.cust_name,
+<!--        &#45;&#45;提交日期-->
+        t.time_stamp,
+<!--        &#45;&#45;条形码-->
+        t.bead_barcode
+        FROM
+        trace_trans t
+        LEFT JOIN base_customer_info i ON i.cust_code = t.sap_custno
+        WHERE
+        t.cust_type = 'CDC'
+        AND t.trans_type = 'out'
+        AND t.is_deleted = 0
+        ) SELECT
+        <!--        &#45;&#45;发货工厂代码-->
+        LEFT (t1.rtm_plant, 4) AS rtm_plant,
+<!--        &#45;&#45;发货工厂名称-->
+        t1.cust_name,
+<!--        &#45;&#45;条形码-->
+        qr.bead_barcode,
+<!--        &#45;&#45;sap单号-->
+        qr.gy_do_number,
+<!--        &#45;&#45;提交日期-->
+        t1.time_stamp AS cdc_outbound_time,
+<!--        &#45;&#45;物料代码-->
+        qr.sap_material_number,
+<!--        &#45;&#45;物料名称-->
+        p.prod_name as prod_name,
+<!--        &#45;&#45;DOT-->
+        qr.production_week,
+<!--        &#45;&#45;客户名称-->
+        qr.sp_name,
+        <!--        &#45;&#45;客户代码-->
+        qr.sp_code,
+<!--        &#45;&#45;二维码-->
+        qr.qr_code,
+<!--        &#45;&#45;绑定人-->
+        u.name,
+        qr.order_type,
+<!--        &#45;&#45;绑定时间-->
+        TO_CHAR(qr.created_time, 'YYYY-MM-DD HH24:MI:SS.MS') as binding_time
+        FROM
+        trace_mdm_qr_code qr
+        LEFT JOIN tr1 t1 ON qr.bead_barcode = t1.bead_barcode
+        LEFT JOIN base_user u ON u.code = qr.created_by
+        LEFT JOIN trace_mdm_product p ON p.prod_code = qr.sku_code AND p.is_deleted = 0
+        <where>
+            qr.is_deleted=0
+            AND qr.source='warehouse_link'
+            <if test="spCodeList != null and spCodeList != ''">
+                <if test="userType = 'CDC'">
+                    AND (qr.sp_code in (${spCodeList}) or (qr.created_by in (${spCodeList}) or (qr.updated_by in (${spCodeList}) and qr.created_by is not null)))
+                </if>
+                <if test="userType != 'CDC'">
+                    AND (qr.sp_code in (${spCodeList}) or qr.created_by in (${spCodeList}))
+                </if>
+            </if>
+            <if test="statistics.rtmPlant != null and statistics.rtmPlant != ''">
+                AND  strpos(t1.rtm_plant, #{statistics.rtmPlant}) > 0
+            </if>
+            <if test="statistics.beadBarcode != null and statistics.beadBarcode != ''">
+                AND qr.bead_barcode = #{statistics.beadBarcode}
+            </if>
+            <if test="statistics.gyDoNumber != null and statistics.gyDoNumber != ''">
+                AND qr.gy_do_number = #{statistics.gyDoNumber}
+            </if>
+            <if test="statistics.cdcOutboundTime != null">
+                <if test="statistics.cdcOutboundTime.start != null and statistics.cdcOutboundTime.start != '' and statistics.cdcOutboundTime.end != null and statistics.cdcOutboundTime.end != '' ">
+                    AND LEFT(t1.time_stamp, 10) BETWEEN #{statistics.cdcOutboundTime.start} and #{statistics.cdcOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.sapMaterialNumber != null and statistics.sapMaterialNumber != ''">
+                AND qr.sap_material_number = #{statistics.sapMaterialNumber}
+            </if>
+            <if test="statistics.spCode != null and statistics.spCode != ''">
+                AND qr.sp_code = #{statistics.spCode}
+            </if>
+            <if test="statistics.orderChannel == 1">
+                AND qr.order_type in ('1','0')
+            </if>
+            <if test="statistics.orderChannel == 2">
+                AND qr.order_type = '2'
+            </if>
+            <if test="statistics.orderChannel == 3">
+                AND qr.order_type = '3'
+            </if>
+            <if test="statistics.orderChannel == 4">
+                AND qr.order_type = '4'
+            </if>
+            <if test="statistics.orderChannel == 5">
+                AND qr.order_type = '5'
+            </if>
+        </where>
+        ORDER BY qr.id DESC
+        <choose>
+            <when test="offset != null and offset >= 0 and size != null and size >= 0">
+                offset  #{offset} rows fetch next #{size} rows only;
+            </when>
+        </choose>
+    </select>
+
+
+    <select id="getCdcDataStatisticsCount"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.CdcDataStatisticsDto"
+            resultType="java.lang.Integer">
+        WITH tr1 AS (
+        SELECT
+        <!--        &#45;&#45;工厂代码-->
+        i.rtm_plant,
+        <!--        &#45;&#45;发货工厂名称-->
+        i.cust_name,
+        <!--        &#45;&#45;提交日期-->
+        t.time_stamp,
+        <!--        &#45;&#45;条形码-->
+        t.bead_barcode
+        FROM
+        trace_trans t
+        LEFT JOIN base_customer_info i ON i.cust_code = t.sap_custno
+        LEFT JOIN trace_mdm_product p ON p.prod_code = t.sku_code AND p.is_deleted = 0
+        WHERE
+        t.cust_type = 'CDC'
+        AND t.trans_type = 'out'
+        AND t.is_deleted = 0
+        ) SELECT
+        count(0)
+        FROM
+        trace_mdm_qr_code qr
+        LEFT JOIN tr1 t1 ON qr.bead_barcode = t1.bead_barcode
+        LEFT JOIN base_user u ON u.code = qr.created_by
+        LEFT JOIN trace_mdm_product p ON p.prod_code = qr.sku_code AND p.is_deleted = 0
+        <where>
+            qr.is_deleted=0
+            AND qr.source='warehouse_link'
+            <if test="spCodeList != null and spCodeList != ''">
+                <if test="userType = 'CDC'">
+                    AND (qr.sp_code in (${spCodeList}) or (qr.created_by in (${spCodeList}) or (qr.updated_by in (${spCodeList}) and qr.created_by is not null)))
+                </if>
+                <if test="userType != 'CDC'">
+                    AND (qr.sp_code in (${spCodeList}) or qr.created_by in (${spCodeList}))
+                </if>
+            </if>
+            <if test="statistics.rtmPlant != null and statistics.rtmPlant != ''">
+                AND  strpos(t1.rtm_plant, #{statistics.rtmPlant}) > 0
+            </if>
+            <if test="statistics.beadBarcode != null and statistics.beadBarcode != ''">
+                AND qr.bead_barcode = #{statistics.beadBarcode}
+            </if>
+            <if test="statistics.gyDoNumber != null and statistics.gyDoNumber != ''">
+                AND qr.gy_do_number = #{statistics.gyDoNumber}
+            </if>
+            <if test="statistics.cdcOutboundTime != null">
+                <if test="statistics.cdcOutboundTime.start != null and statistics.cdcOutboundTime.start != '' and statistics.cdcOutboundTime.end != null and statistics.cdcOutboundTime.end != '' ">
+                    AND LEFT(t1.time_stamp, 10) BETWEEN #{statistics.cdcOutboundTime.start} and #{statistics.cdcOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.sapMaterialNumber != null and statistics.sapMaterialNumber != ''">
+                AND qr.sap_material_number = #{statistics.sapMaterialNumber}
+            </if>
+            <if test="statistics.spCode != null and statistics.spCode != ''">
+                AND qr.sp_code = #{statistics.spCode}
+            </if>
+            <if test="statistics.orderChannel == 1">
+                AND qr.order_type in (1,0)
+            </if>
+            <if test="statistics.orderChannel == 2">
+                AND qr.order_type = '2'
+            </if>
+            <if test="statistics.orderChannel == 3">
+                AND qr.order_type = '3'
+            </if>
+            <if test="statistics.orderChannel == 4">
+                AND qr.order_type = '4'
+            </if>
+            <if test="statistics.orderChannel == 5">
+                AND qr.order_type = '5'
+            </if>
+        </where>
+    </select>
+
+    <select id="pullAfterSaleReturnOrder"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.PullAfterSaleReturnOrderDto"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.AfterSaleReturnOrderVo">
+        select
+        rds.sku_code as skuCode,
+        ts.bead_barcode as barCode,
+        ts.qr_code as qrCode,
+        ts.order_no as orderNo,
+        ts.gy_do_number as gyDoNumber,
+        CASE WHEN rd.second_level_order_status = '11' THEN
+        '已揽收'
+        WHEN rd.second_level_order_status = '12' THEN
+        '已发货'
+        WHEN rd.second_level_order_status = '13' THEN
+        '已送达'
+        WHEN rd.second_level_order_status = '19' THEN
+        '已完成'
+        WHEN rd.second_level_order_status = '28' THEN
+        '已取消' ELSE '已取消'
+        END orderStatus,
+        ts1.created_time as outBondTime,
+        ts.created_time as returnScanTime
+        from trace_trans ts
+        inner join rtm_order_master_data rd on ts.order_no=rd.order_no
+        inner join rtm_order_master_data_details rds on rd.order_no=rds.order_no and rd.gy_do_number=rds.gy_do_number
+        inner join(
+            select * from (
+                select
+                    row_number() over(partition by order_no,qr_code order by created_time desc) as inx_id,
+                    qr_code,
+                    bead_barcode,
+                    order_no,
+                    trans_type,
+                    is_deleted,
+                    time_stamp,
+                    created_time,
+                    refund_trace_optype
+                from trace_trans
+                where trans_type='out' and is_deleted=1 and cust_type='CDC'
+                and order_no in(
+                    select order_no from trace_trans
+                    <where>
+                        trans_type='return' and refund_trace_optype='4'
+                        <if test="afterSale.beginDate != null and  afterSale.endDate != null ">
+                            AND created_time <![CDATA[ >= ]]> #{afterSale.beginDate} AND created_time <![CDATA[ <= ]]> #{afterSale.endDate}
+                        </if>
+                    </where>
+                )
+            )ttp where ttp.inx_id=1
+        ) ts1 on ts.order_no=ts1.order_no and ts.qr_code=ts1.qr_code
+        <where>
+            ts.is_deleted=0 and ts.trans_type='return'
+            and ts.refund_trace_optype='4'
+            <if test="afterSale.orderNo != null and afterSale.orderNo != ''">
+                AND ts.order_no = #{afterSale.orderNo}
+            </if>
+            <if test="afterSale.beginDate != null and  afterSale.endDate != null ">
+                AND ts.created_time <![CDATA[ >= ]]> #{afterSale.beginDate} AND ts.created_time <![CDATA[ <= ]]> #{afterSale.endDate}
+            </if>
+        </where>
+        order by ts.trans_id DESC
+    </select>
+</mapper>

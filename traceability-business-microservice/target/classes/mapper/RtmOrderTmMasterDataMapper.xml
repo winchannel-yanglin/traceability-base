@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.RtmOrderTmMasterDataMapper">
+
+    <select id="selectWaitingCancelRtmOrderTmMasterDataList" resultType="com.winchannel.traceability.commons.domain.traceability.model.RtmOrderTmMasterData">
+      select *  from rtm_order_tm_master_data
+        <where>
+           <!-- is_delete = 0
+            and
+            EXISTS (select t.order_no,count(t.bead_barcode) from trace_trans t where t.is_deleted = 0 GROUP BY t.order_no HAVING count(t.bead_barcode) &lt; tm.order_num ) -->
+            ${ew.customSqlSegment}
+        </where>
+    </select>
+
+    <select id="selectScanNoOutAndCanceledRtmOrderList" resultType="com.winchannel.traceability.commons.domain.traceability.vo.SelectScanNoOutAndCanceledRtmOrderVO">
+        select romd.order_no tmOrderNo  from
+        trace_mdm_qr_code tmqc
+        inner join rtm_order_master_data romd on romd.gy_do_number=tmqc.gy_do_number
+        where romd.order_status='2' and tmqc.rtm_status &gt;&lt; 'outbound'
+
+    </select>
+
+    <select id="selectAll" resultType="com.winchannel.traceability.commons.domain.traceability.model.RtmOrderTmMasterData">
+        select *  from rtm_order_tm_master_data ${ew.customSqlSegment}
+
+    </select>
+
+    <select id="selectCustomerId" resultType="java.lang.String">
+        SELECT top 1
+            id
+        FROM
+            base_customer_info
+        WHERE
+            cust_code = #{spSapId}
+    </select>
+
+
+    <select id="selectCustomerGpsInfo"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.SelectCustomerGpsInfoVo">
+        SELECT top 1
+            tt.customer_gps_id id,
+            bcg.gps_lat gpsLat,
+            bcg.gps_lon gpsLon,
+            bcg.factory_name factoryName,
+            bcg.factory_address factoryAddress
+        FROM trace_trans tt
+            LEFT JOIN base_customer_gps bcg ON bcg.id = tt.customer_gps_id
+        WHERE
+            tt.order_no = #{orderNo}
+            AND tt.is_deleted = 0
+            AND tt.cust_type = 'SP'
+            AND tt.trans_type = 'out'
+    </select>
+
+
+</mapper>

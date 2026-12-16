@@ -1,0 +1,11 @@
+package com.winchannel.traceability.business.mapper;
+
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.winchannel.traceability.commons.domain.traceability.model.OrderNoRecord;
+import org.apache.ibatis.annotations.Mapper;
+
+@Mapper
+public interface OrderNoRecordMapper extends BaseMapper<OrderNoRecord> {
+
+}

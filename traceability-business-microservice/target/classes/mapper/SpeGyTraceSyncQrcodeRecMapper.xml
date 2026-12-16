@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.SpeGyTraceSyncQrcodeRecMapper">
+    <resultMap id="BaseResultMap" type="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSyncQrcodeRec">
+        <id column="ID" jdbcType="NUMERIC" property="id"/>
+        <result column="ROWID" jdbcType="VARCHAR" property="rowid"/>
+        <result column="Date" jdbcType="VARCHAR" property="date"/>
+        <result column="VERSION" jdbcType="VARCHAR" property="version"/>
+        <result column="SALE_COUNTRY" jdbcType="VARCHAR" property="sale_country"/>
+        <result column="QRCODE" jdbcType="VARCHAR" property="qrcode"/>
+        <result column="HASH" jdbcType="VARCHAR" property="hash"/>
+        <result column="CREATE_DATE" jdbcType="VARCHAR" property="create_date"/>
+        <result column="CREATED" jdbcType="TIMESTAMP" property="created"/>
+        <result column="UPDATED" jdbcType="TIMESTAMP" property="updated"/>
+    </resultMap>
+
+    <insert id="save" parameterType="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSyncQrcodeRec">
+        INSERT INTO SPE_GY_TRACE_SYNC_QRCODE_REC
+	        (
+	            ROWID,
+	            Date,
+	            VERSION,
+	            SALE_COUNTRY,
+	            QRCODE,
+	            HASH,
+	            CREATE_DATE,
+	            CREATED,
+	            UPDATED
+	        )
+        VALUES
+	        (
+	            #{rowid,jdbcType=VARCHAR},
+	            #{date,jdbcType=VARCHAR},
+	            #{version,jdbcType=VARCHAR},
+	            #{sale_country,jdbcType=VARCHAR},
+	            #{qrcode,jdbcType=VARCHAR},
+	            #{hash,jdbcType=VARCHAR},
+	            #{create_date,jdbcType=VARCHAR},
+	            #{created,jdbcType=TIMESTAMP},
+	            #{updated,jdbcType=TIMESTAMP}
+	        )
+    </insert>
+
+	<select id="queryRecData" resultMap="BaseResultMap">
+		select
+			t1.QRCODE
+			 ,t1.SALE_COUNTRY
+			 ,t1.VERSION
+			 ,t1.HASH
+			 ,t1.ID
+		from SPE_GY_TRACE_SYNC_QRCODE_REC t1
+		where not exists (
+			select 1 from trace_mdm_qr_code_hash t2 where t2.qr_code = t1.qrcode and t2.hash=t1.hash
+		)
+		order by t1.ID desc
+		limit #{limit}
+	</select>
+
+	<select id = "getByQrcode" resultType="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSyncQrcodeRec">
+		select * from SPE_GY_TRACE_SYNC_QRCODE_REC t where t.qrcode = #{qrcode}
+	</select>
+
+<!--	<select id="queryRecData" resultMap="BaseResultMap">-->
+<!--		SELECT * FROM (-->
+<!--		select  *,row_number() OVER (partition BY QRCODE ORDER BY CREATED DESC) AS rn from SPE_GY_TRACE_SYNC_QRCODE_REC where QRCODE not in-->
+<!--		(SELECT QR_CODE FROM trace_mdm_qr_code_hash))t WHERE t.rn = 1-->
+<!--	</select>-->
+
+	<select id="getSyncNumByDate" parameterType="java.lang.String" resultType="java.lang.Integer">
+		select COUNT(DISTINCT(QRCODE)) from SPE_GY_TRACE_SYNC_QRCODE_REC where CREATED > #{startTime} and CREATED &lt; #{endTime}
+	</select>
+
+</mapper>

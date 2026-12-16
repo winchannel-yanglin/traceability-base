@@ -1,0 +1,15 @@
+com\winchannel\traceability\file\health\TestController.class
+com\winchannel\traceability\file\handler\MyMetaObjectHandler.class
+com\winchannel\traceability\file\service\FileSystemService.class
+com\winchannel\traceability\file\util\UniqueCode.class
+com\winchannel\traceability\file\exception\GlobalExceptionHandler.class
+com\winchannel\traceability\file\config\MybatisPlusConfig.class
+com\winchannel\traceability\file\service\impl\FileSystemServiceImpl.class
+com\winchannel\traceability\file\util\SftpSinotransProperties.class
+com\winchannel\traceability\file\controller\FileController.class
+com\winchannel\traceability\file\util\SftpProperties.class
+com\winchannel\traceability\file\FileApplication.class
+com\winchannel\traceability\file\util\UserUtil.class
+com\winchannel\traceability\file\mapper\FileMapper.class
+com\winchannel\traceability\file\config\Swagger2Config.class
+com\winchannel\traceability\file\config\RedisConfig.class

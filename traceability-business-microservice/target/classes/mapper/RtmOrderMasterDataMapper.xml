@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.RtmOrderMasterDataMapper">
+    <insert id="insertBatch">
+        INSERT INTO rtm_order_master_data (
+	     gy_do_number,
+	     order_no,
+	     order_confirmation_time,
+	     order_delivery_time,
+	     order_status,
+	     order_type,
+	     order_issue_type,
+	     created_time,
+	     updated_time,
+	     is_deleted,
+	     version,
+	     out_flag,
+	     source,
+	     second_level_order_status)
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+        (
+        #{item.gyDoNumber},
+        #{item.orderNo},
+        #{item.orderConfirmationTime},
+        #{item.orderDeliveryTime},
+        #{item.orderStatus},
+        #{item.orderType},
+        #{item.orderIssueType},
+        #{item.createdTime},
+        #{item.updatedTime},
+        #{item.isDeleted},
+        #{item.version},
+        #{item.outFlag},
+        #{item.source},
+        #{item.secondLevelOrderStatus}
+	    )
+        </foreach>
+    </insert>
+
+    <select id="getUserCodeById" parameterType="java.lang.Integer" resultType="java.lang.String">
+        select code
+        from base_user
+        where cust_id = #{custId}
+    </select>
+
+</mapper>

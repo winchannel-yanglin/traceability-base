@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.TransDataStatisticsMapper">
+    <select id="getDataStatistics"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.DataStatisticsDto"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.DataStatisticsVo">
+            SELECT
+        <!--       物料号-->
+        sap_material_number,
+        <!--      组码(发货单号)-->
+        gy_do_number,
+        <!--      条形码-->
+        bead_barcode,
+        <!--        二维码-->
+        qr_code,
+        <!--      CDC装箱清单-->
+        grouping_qr_code,
+        <!--      CDC出库名称-->
+        cdc_out_factory_name,
+        <!--      CDC出库坐标-->
+        cdc_out_gps_lat,
+        cdc_out_gps_lon,
+        <!--      sp 入库名称-->
+        sp_in_factory_name,
+        <!--      sp 入库坐标-->
+        sp_in_gps_lat,
+        sp_in_gps_lon,
+        <!--      sp 出库名称-->
+        sp_out_factory_name,
+        <!--      sp 出库坐标-->
+        sp_out_gps_lat,
+        sp_out_gps_lon,
+        <!--        SP编码-->
+        sp_code,
+        <!--       服务商名称-->
+        sp_name,
+        <!--       服务商入库时间-->
+        sp_inbound_time,
+        <!--     服务商出库时间-->
+        sp_outbound_time,
+        <!--       订单号-->
+        order_no,
+        <!--      门店 入库名称-->
+        rtl_in_factory_name,
+        <!--      门店  入库坐标-->
+        rtl_in_gps_lat,
+        rtl_in_gps_lon,
+        <!--      门店  出库名称-->
+        rtl_out_factory_name,
+        <!--      门店  出库坐标-->
+        rtl_out_gps_lat,
+        rtl_out_gps_lon,
+        <!--        零售商名称-->
+        cust_name,
+        <!--      门店入库时间-->
+        retail_inbound_time,
+        <!--      门店商出库时间-->
+        retail_outbound_time,
+        <!--        是否售出-->
+        complete_flag,
+        <!--        积分标识 默认1无 2有-->
+        integral_flag,
+        <!-- DOT -->
+        production_week
+        FROM trans_data_statistics
+        where
+        1 = 1
+            <if test="spCodeList != null and spCodeList != ''">
+                AND sp_code in (${spCodeList})
+            </if>
+            <if test="statistics.integralFlag != null and statistics.integralFlag != ''">
+                AND integral_flag = #{statistics.integralFlag}
+            </if>
+            <if test="statistics.sapMaterialNumber != null and statistics.sapMaterialNumber != ''">
+                AND sap_material_number = #{statistics.sapMaterialNumber}
+            </if>
+            <if test="statistics.beadBarcode != null and statistics.beadBarcode != ''">
+                AND bead_barcode = #{statistics.beadBarcode}
+            </if>
+            <if test="statistics.spName != null and statistics.spName != ''">
+                AND sp_name like #{statistics.spName}
+            </if>
+            <if test="statistics.qrCode != null and statistics.qrCode != ''">
+                AND qr_code = #{statistics.qrCode}
+            </if>
+            <if test="statistics.productionWeek != null and statistics.productionWeek != ''">
+                AND production_week = #{statistics.productionWeek}
+            </if>
+            <if test="statistics.gyDoNumber != null and statistics.gyDoNumber != ''">
+                AND gy_do_number = #{statistics.gyDoNumber}
+            </if>
+            <if test="statistics.orderNo != null and statistics.orderNo != ''">
+                AND order_no = #{statistics.orderNo}
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != null and statistics.spInboundTime.start != '' and statistics.spInboundTime.end != null and statistics.spInboundTime.end != '' ">
+                    AND TO_CHAR(sp_inbound_time, 'YYYY-MM-DD') BETWEEN #{statistics.spInboundTime.start} and #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != null and statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end != null and statistics.retailInboundTime.end != '' ">
+                    AND TO_CHAR(retail_inbound_time, 'YYYY-MM-DD') BETWEEN #{statistics.retailInboundTime.start} and #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.completeFlag != null">
+                <if test="statistics.completeFlag == 1">
+                    AND complete_flag = 'X'
+                </if>
+                <if test="statistics.completeFlag == 2">
+                    AND complete_flag is null
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != '' and statistics.spInboundTime.end == ''">
+                    AND TO_CHAR(sp_inbound_time, 'YYYY-MM-DD') <![CDATA[ >= ]]> #{statistics.spInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start == '' and statistics.spInboundTime.end != ''">
+                    AND TO_CHAR(sp_inbound_time, 'YYYY-MM-DD') <![CDATA[ <= ]]> #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end == ''">
+                    AND TO_CHAR(retail_inbound_time, 'YYYY-MM-DD') <![CDATA[ >= ]]> #{statistics.retailInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start == '' and statistics.retailInboundTime.end != ''">
+                    AND TO_CHAR(retail_inbound_time, 'YYYY-MM-DD') <![CDATA[ <= ]]> #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+
+        ORDER BY created_time DESC
+        <choose>
+            <when test="offset != null and offset >= 0 and size != null and size >= 0">
+                offset  #{offset} rows fetch next #{size} rows only;
+            </when>
+        </choose>
+    </select>
+
+
+    <select id="getDataStatisticsCount"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.DataStatisticsDto"
+            resultType="java.lang.Integer">
+        SELECT
+        count(0)
+        FROM trans_data_statistics
+        where
+        1 = 1
+        <if test="spCodeList != null and spCodeList != ''">
+            AND sp_code in (${spCodeList})
+        </if>
+        <if test="statistics.sapMaterialNumber != null and statistics.sapMaterialNumber != ''">
+            AND sap_material_number = #{statistics.sapMaterialNumber}
+        </if>
+        <if test="statistics.beadBarcode != null and statistics.beadBarcode != ''">
+            AND bead_barcode = #{statistics.beadBarcode}
+        </if>
+        <if test="statistics.spName != null and statistics.spName != ''">
+            AND sp_name like #{statistics.spName}
+        </if>
+        <if test="statistics.integralFlag != null and statistics.integralFlag != ''">
+            AND integral_flag = #{statistics.integralFlag}
+        </if>
+        <if test="statistics.qrCode != null and statistics.qrCode != ''">
+            AND qr_code = #{statistics.qrCode}
+        </if>
+        <if test="statistics.productionWeek != null and statistics.productionWeek != ''">
+            AND production_week = #{statistics.productionWeek}
+        </if>
+        <if test="statistics.gyDoNumber != null and statistics.gyDoNumber != ''">
+            AND gy_do_number = #{statistics.gyDoNumber}
+        </if>
+        <if test="statistics.orderNo != null and statistics.orderNo != ''">
+            AND order_no = #{statistics.orderNo}
+        </if>
+        <if test="statistics.spInboundTime != null">
+            <if test="statistics.spInboundTime.start != null and statistics.spInboundTime.start != '' and statistics.spInboundTime.end != null and statistics.spInboundTime.end != '' ">
+                AND TO_CHAR(sp_inbound_time, 'YYYY-MM-DD') BETWEEN #{statistics.spInboundTime.start} and #{statistics.spInboundTime.end}
+            </if>
+        </if>
+        <if test="statistics.retailInboundTime != null">
+            <if test="statistics.retailInboundTime.start != null and statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end != null and statistics.retailInboundTime.end != '' ">
+                AND TO_CHAR(retail_inbound_time, 'YYYY-MM-DD') BETWEEN #{statistics.retailInboundTime.start} and #{statistics.retailInboundTime.end}
+            </if>
+        </if>
+        <if test="statistics.completeFlag != null">
+            <if test="statistics.completeFlag == 1">
+                AND complete_flag = 'X'
+            </if>
+            <if test="statistics.completeFlag == 2">
+                AND complete_flag is null
+            </if>
+        </if>
+        <if test="statistics.spInboundTime != null">
+            <if test="statistics.spInboundTime.start != '' and statistics.spInboundTime.end == ''">
+                AND TO_CHAR(sp_inbound_time, 'YYYY-MM-DD') <![CDATA[ >= ]]> #{statistics.spInboundTime.start}
+            </if>
+        </if>
+        <if test="statistics.spInboundTime != null">
+            <if test="statistics.spInboundTime.start == '' and statistics.spInboundTime.end != ''">
+                AND TO_CHAR(sp_inbound_time, 'YYYY-MM-DD') <![CDATA[ <= ]]> #{statistics.spInboundTime.end}
+            </if>
+        </if>
+        <if test="statistics.retailInboundTime != null">
+            <if test="statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end == ''">
+                AND TO_CHAR(retail_inbound_time, 'YYYY-MM-DD') <![CDATA[ >= ]]> #{statistics.retailInboundTime.start}
+            </if>
+        </if>
+        <if test="statistics.retailInboundTime != null">
+            <if test="statistics.retailInboundTime.start == '' and statistics.retailInboundTime.end != ''">
+                AND TO_CHAR(retail_inbound_time, 'YYYY-MM-DD') <![CDATA[ <= ]]> #{statistics.retailInboundTime.end}
+            </if>
+        </if>
+    </select>
+</mapper>

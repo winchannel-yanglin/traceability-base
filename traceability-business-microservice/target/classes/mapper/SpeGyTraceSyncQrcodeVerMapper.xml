@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.SpeGyTraceSyncQrcodeVerMapper">
+    <resultMap id="BaseResultMap" type="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSyncQrcodeVer">
+        <id column="ID" jdbcType="NUMERIC" property="id"/>
+        <result column="ROWID" jdbcType="VARCHAR" property="rowid"/>
+        <result column="VERSION" jdbcType="VARCHAR" property="version"/>
+        <result column="GYCODE" jdbcType="VARCHAR" property="gycode"/>
+        <result column="SALE_COUNTRY" jdbcType="VARCHAR" property="sale_country"/>
+        <result column="VALID_FROM" jdbcType="VARCHAR" property="valid_from"/>
+        <result column="VALID_TO" jdbcType="VARCHAR" property="valid_to"/>
+        <result column="CREATED" jdbcType="TIMESTAMP" property="created"/>
+        <result column="UPDATED" jdbcType="TIMESTAMP" property="updated"/>
+    </resultMap>
+
+    <insert id="save" parameterType="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSyncQrcodeVer">
+        INSERT INTO SPE_GY_TRACE_SYNC_QRCODE_VER
+	        (
+	            ROWID,
+	            VERSION,
+	            GYCODE,
+	            SALE_COUNTRY,
+	            VALID_FROM,
+	            VALID_TO,
+	            CREATED,
+	            UPDATED
+	        )
+        VALUES
+        	(
+        	    #{rowid,jdbcType=VARCHAR},
+        	    #{version,jdbcType=VARCHAR},
+        	    #{gycode,jdbcType=VARCHAR},
+        	    #{sale_country,jdbcType=VARCHAR},
+        	    #{valid_from,jdbcType=VARCHAR},
+        	    #{valid_to,jdbcType=VARCHAR},
+        	    #{created,jdbcType=VARCHAR},
+        	    #{updated,jdbcType=VARCHAR}
+        	)
+    </insert>
+
+	<select id="queryVerData" resultMap="BaseResultMap">
+		SELECT * FROM (
+		select  *,row_number() OVER (partition BY Version,SALE_COUNTRY ORDER BY CREATED DESC) AS rn from SPE_GY_TRACE_SYNC_QRCODE_VER )t WHERE t.rn = 1
+	</select>
+
+
+</mapper>

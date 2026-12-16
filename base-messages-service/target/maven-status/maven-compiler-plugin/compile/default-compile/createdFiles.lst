@@ -1,0 +1,14 @@
+com\winchannel\traceability\messages\config\MybatisPlusConfig.class
+com\winchannel\traceability\messages\config\RedisConfig.class
+com\winchannel\traceability\messages\util\UserUtil.class
+com\winchannel\traceability\messages\util\ExcelUtil.class
+com\winchannel\traceability\messages\controller\EmailMessagesController.class
+com\winchannel\traceability\messages\exception\GlobalExceptionHandler.class
+com\winchannel\traceability\messages\config\Swagger2Config.class
+com\winchannel\traceability\messages\service\MessagesService.class
+com\winchannel\traceability\messages\handler\MyMetaObjectHandler.class
+com\winchannel\traceability\messages\mapper\MessagesMapper.class
+com\winchannel\traceability\messages\health\TestController.class
+com\winchannel\traceability\messages\service\impl\MessagesServiceImpl.class
+com\winchannel\traceability\messages\MessagesApplication.class
+com\winchannel\traceability\messages\util\UniqueCode.class

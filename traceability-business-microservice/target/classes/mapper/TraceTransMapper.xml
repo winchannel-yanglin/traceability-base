@@ -1,0 +1,837 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.TraceTransMapper">
+    <insert id="insertBatch">
+        insert into trace_trans (
+        qr_code,
+        sap_custno,
+        cust_type,
+        cust_name,
+        trans_type,
+        end_cust,
+        time_stamp,
+        time_zone,
+        order_no,
+        sku_code,
+        created_time,
+        created_by,
+        updated_time,
+        updated_by,
+        is_deleted,
+        version,
+        customer_gps_id,
+        bead_barcode,
+        gy_do_number,
+        link_type,
+        customer_gps_factory_name
+        ) VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.qrCode},
+
+            #{item.sapCustno},
+
+            #{item.custType},
+
+            #{item.custName},
+
+            #{item.transType},
+
+            #{item.endCust},
+
+            #{item.timeStamp},
+
+            #{item.timeZone},
+
+            #{item.orderNo},
+
+            #{item.skuCode},
+
+            #{item.createdTime},
+
+            #{item.createdBy},
+
+            #{item.updatedTime},
+
+            #{item.updatedBy},
+
+            #{item.isDeleted},
+
+            #{item.version},
+
+            #{item.customerGpsId},
+
+            #{item.beadBarcode},
+
+            #{item.gyDoNumber},
+
+            #{item.linkType},
+            #{item.customerGpsFactoryName}
+            )
+        </foreach>
+    </insert>
+
+
+    <select id="selectTraceByCreated" resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceTrans">
+        select * from TRACE_TRANS where (CURRENT_DATE - CREATED_TIME::date)= 1 and IS_DELETED = 0 and link_type = 0 and cust_type = 'REL' and trans_type = 'out'
+    </select>
+
+
+    <select id="selectTraceByLinkType" resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceTrans">
+        select * from TRACE_TRANS where (CURRENT_DATE - CREATED_TIME::date)= 1 and IS_DELETED = 0 and link_type in (1,2,3)
+    </select>
+
+	<select id="queryOrderScanData"  resultType="com.winchannel.traceability.commons.domain.traceability.vo.ScanDataVo">
+        SELECT sku_code ,count(*) as skuNum
+        FROM trace_trans
+        where
+        is_deleted = 0
+        and  order_no = #{orderNo}
+        group by sku_code
+    </select>
+
+    <select id="queryOrderScanDataByType"  resultType="com.winchannel.traceability.commons.domain.traceability.vo.ScanDataVo">
+        SELECT sku_code ,count(*) as skuNum
+        FROM trace_trans
+        where
+        is_deleted = 0
+        and  order_no = #{orderNo}
+        and  trans_type = #{transType}
+        and cust_type='REL'
+        group by sku_code
+    </select>
+
+    <select id="getListByDnCode"  resultType="com.winchannel.traceability.commons.domain.traceability.vo.ScanDataVo">
+        SELECT sku_code ,count(*) as skuNum
+        FROM trace_trans
+        where
+        is_deleted = 0
+        and cust_type = #{custType}
+        and trans_type = #{transType}
+        and  gy_do_number = #{dnCode}
+        group by sku_code
+    </select>
+
+    <select id="getInAndOutRecordList"  resultType="com.winchannel.traceability.commons.domain.traceability.vo.GetInAndOutRecordVo">
+        select
+        MAX(t.gy_do_number) AS dnCode,
+        t.sku_code,
+        COUNT (*) AS num,
+        MAX(t.created_time) AS times,
+        MAX(t.bead_barcode) AS brCode
+        FROM
+        trace_trans t
+        WHERE
+        t.is_deleted = 0
+        AND t.sap_custno = #{getInAndOutRecordBean.sapCustno}
+        AND t.cust_type  = #{getInAndOutRecordBean.custType}
+        AND t.trans_type = #{getInAndOutRecordBean.transType}
+        <if test="getInAndOutRecordBean.startTime != null and getInAndOutRecordBean.startTime != '' and getInAndOutRecordBean.endTime != null and getInAndOutRecordBean.endTime != '' ">
+            AND TO_CHAR(t.created_time, 'YYYY-MM-DD') BETWEEN #{getInAndOutRecordBean.startTime} and #{getInAndOutRecordBean.endTime}
+        </if>
+
+        GROUP BY
+        t.sku_code,t.gy_do_number
+        ORDER BY times DESC
+    </select>
+
+    <select id="queryOrderScanDataByTypes"  resultType="com.winchannel.traceability.commons.domain.traceability.vo.ScanDataVo">
+        SELECT sku_code ,count(*) as skuNum
+        FROM trace_trans
+        where
+        is_deleted = 0
+        and  order_no = #{orderNo}
+        and  trans_type = #{transType}
+        and cust_type= #{custType}
+        group by sku_code
+    </select>
+
+    <select id="selectTraceByQrcode" parameterType="java.lang.String" resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceTrans">
+        select * from TRACE_TRANS
+        where 1=1
+        <if test="qrcodeList != null and qrcodeList.size > 0 " >
+            and qr_code in
+            <foreach collection="qrcodeList" item="item" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        order by qr_code,created_time asc
+    </select>
+
+
+    <select id="selectListByQrCode"  resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceTrans">
+        SELECT *
+        FROM trace_trans
+        where
+        qr_code = #{qrCode}
+        <if test="transType != null and transType != ''">
+            and  trans_type = #{transType}
+        </if>
+        <if test="custType != null and custType != ''">
+            and cust_type= #{custType}
+        </if>
+        order by trans_id desc
+    </select>
+
+    <update id="customUpdateById">
+        update trace_trans
+        <set>
+            <if test="trans.orderNo != null and trans.orderNo != ''">
+                order_no = #{trans.orderNo},
+            </if>
+            <if test="trans.version != null">
+                version = #{trans.version},
+            </if>
+            <if test="trans.updatedTime != null">
+                updated_time =  TO_CHAR(#{trans.updatedTime}, 'YYYY-MM-DD')
+
+            </if>
+        </set>
+        where trans_id = #{trans.transId}
+    </update>
+
+
+    <insert id="insertOne">
+        insert into trace_trans (
+        qr_code,
+        sap_custno,
+        cust_type,
+        cust_name,
+        trans_type,
+        end_cust,
+        time_stamp,
+        time_zone,
+        order_no,
+        sku_code,
+        created_time,
+        created_by,
+        updated_time,
+        updated_by,
+        is_deleted,
+        version,
+        customer_gps_id,
+        bead_barcode,
+        gy_do_number,
+        link_type,
+        customer_gps_factory_name
+        ) VALUES
+            (
+            #{item.qrCode},
+
+            #{item.sapCustno},
+
+            #{item.custType},
+
+            #{item.custName},
+
+            #{item.transType},
+
+            #{item.endCust},
+
+            #{item.timeStamp},
+
+            #{item.timeZone},
+
+            #{item.orderNo},
+
+            #{item.skuCode},
+
+            #{item.createdTime},
+
+            #{item.createdBy},
+
+            #{item.updatedTime},
+
+            #{item.updatedBy},
+
+            #{item.isDeleted},
+
+            #{item.version},
+
+            #{item.customerGpsId},
+
+            #{item.beadBarcode},
+
+            #{item.gyDoNumber},
+
+            #{item.linkType},
+
+            #{item.customerGpsFactoryName}
+            )
+    </insert>
+
+    <select id="selectListByBarCode"  resultType="com.winchannel.traceability.commons.domain.traceability.vo.TraceTransVo">
+     SELECT  *  from (
+        SELECT  t.trans_id
+            ,t.cust_name
+            ,t.order_no
+            ,t.cust_type
+            ,t.created_time
+            ,t.trans_type
+            ,bt.dict_name  cust_type_name
+            ,t.customer_gps_factory_name
+            ,CASE WHEN t.cust_type='REL' AND t.trans_type='out'  THEN '售出' else tt.dict_name  end  trans_type_name
+        FROM trace_trans t
+        left join base_dict bt on (t.cust_type = bt.dict_code  and bt.parent_code = 'user_type' )
+        left join base_dict tt on (t.trans_type = tt.dict_code  and tt.parent_code = 'trans_type' )
+        where   bead_barcode = #{barCode} and t.trans_type not in ('draft','returnDraft')
+        union
+        select  t.id
+            ,u.name
+            ,t.order_code
+            ,u.type
+            ,t.created_time
+            ,'replace' trans_type
+            ,bt.dict_name  cust_type_name
+            ,null customer_gps_factory_name
+            ,tt.dict_name  trans_type_name
+        from  trace_mdm_qr_code_record t
+        join  base_user  u  on  t.created_by = u.code
+        left join base_dict bt on (u.type = bt.dict_code  and bt.parent_code = 'user_type' )
+        left join base_dict tt on (tt.dict_code ='replace'   and tt.parent_code = 'trans_type' )
+        where   bead_barcode = #{barCode}
+    ) a order BY created_time
+ desc
+    </select>
+
+    <select id="getTraceTransByStatistics"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.DataStatisticsDto"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.TraceTransVo">
+        WITH tr1 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'SP'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr2 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'SP'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr3 AS (
+
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        trace_trans.cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        c.rel_type
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT join base_customer_info c on trace_trans.sap_custno = c.cust_code
+        WHERE
+        trace_trans.cust_type = 'REL'
+        AND trans_type = 'in'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr4 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        trace_trans.cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode,
+        c.rel_type
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        LEFT join base_customer_info c on trace_trans.sap_custno = c.cust_code
+        WHERE
+        trace_trans.cust_type = 'REL'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr5 AS (
+        SELECT
+        g.gps_lon,
+        g.gps_lat,
+        order_no,
+        cust_name,
+        qr_code,
+        time_stamp,
+        bead_barcode
+        FROM
+        trace_trans
+        LEFT JOIN base_customer_gps g ON g.id = trace_trans.customer_gps_id
+        WHERE
+        cust_type = 'CDC'
+        AND trans_type = 'out'
+        AND trace_trans.is_deleted = 0
+        ),
+        tr6 AS (
+        SELECT
+        COUNT( tr.bead_barcode ) AS return_num,
+        tr.bead_barcode
+        FROM
+        trace_trans tr
+        WHERE
+        tr.cust_type = 'SP'
+        AND tr.trans_type = 'return'
+        AND tr.is_deleted = 0
+        GROUP BY
+        tr.bead_barcode
+        )
+        SELECT
+        t.*
+        ,bt.dict_name  cust_type_name
+        ,CASE WHEN t.cust_type='REL' AND t.trans_type='out'  THEN '售出' else tt.dict_name  end  trans_type_name
+        FROM
+        trace_mdm_qr_code qr
+        JOIN  (
+        SELECT
+        bead_barcode
+        ,t.trans_id
+        ,t.cust_name
+        ,t.cust_type
+        ,convert ( varchar(20), t.created_time,20) time_stamp
+        ,t.trans_type
+        ,t.order_no
+        FROM trace_trans t
+        union
+        select
+        bead_barcode
+        , t.id
+        ,u.name
+        ,u.type
+        ,convert ( varchar(20), t.created_time,20) time_stamp
+        ,'replace' trans_type
+        ,t.order_code
+        from  trace_mdm_qr_code_record t
+        join  base_user  u  on  t.created_by = u.code
+        )
+        t on qr.bead_barcode= t.bead_barcode
+        LEFT JOIN tr1 t1 ON qr.bead_barcode = t1.bead_barcode
+        LEFT JOIN tr2 t2 ON qr.bead_barcode = t2.bead_barcode
+        LEFT JOIN tr3 t3 ON qr.bead_barcode = t3.bead_barcode
+        LEFT JOIN tr4 t4 ON qr.bead_barcode = t4.bead_barcode
+        LEFT JOIN tr5 t5 ON qr.bead_barcode = t5.bead_barcode
+        LEFT JOIN tr6 t6 ON qr.bead_barcode = t6.bead_barcode
+        left join base_dict bt on (t.cust_type = bt.dict_code  and bt.parent_code = 'user_type' )
+        left join base_dict tt on (t.trans_type = tt.dict_code  and tt.parent_code = 'trans_type')
+        <where>
+            qr.is_deleted=0
+            <if test="statistics.returnFlag !=null and statistics.returnFlag !='' and statistics.returnFlag == 1">
+                AND t6.return_num is not null
+            </if>
+            <if test="statistics.returnFlag !=null and statistics.returnFlag !='' and statistics.returnFlag == 0">
+                AND t6.return_num is null
+            </if>
+            <if test="spCodeList != null and spCodeList != ''">
+                AND qr.sp_code in (${spCodeList})
+            </if>
+            <if test="statistics.sapMaterialNumber != null and statistics.sapMaterialNumber != ''">
+                AND qr.sap_material_number = #{statistics.sapMaterialNumber}
+            </if>
+            <if test="statistics.integralFlag != null and statistics.integralFlag != ''">
+                AND qr.integral_flag = #{statistics.integralFlag}
+            </if>
+            <if test="statistics.beadBarcode != null and statistics.beadBarcode != ''">
+                AND qr.bead_barcode = #{statistics.beadBarcode}
+            </if>
+            <if test="statistics.spName != null and statistics.spName != ''">
+                AND qr.sp_name like #{statistics.spName}
+            </if>
+            <if test="statistics.qrCode != null and statistics.qrCode != ''">
+                AND qr.qr_code = #{statistics.qrCode}
+            </if>
+            <if test="statistics.productionWeek != null and statistics.productionWeek != ''">
+                AND qr.production_week = #{statistics.productionWeek}
+            </if>
+            <if test="statistics.gyDoNumber != null and statistics.gyDoNumber != ''">
+                AND qr.gy_do_number = #{statistics.gyDoNumber}
+            </if>
+            <if test="statistics.orderNo != null and statistics.orderNo != ''">
+                AND t2.order_no = #{statistics.orderNo}
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != null and statistics.spInboundTime.start != '' and statistics.spInboundTime.end != null and statistics.spInboundTime.end != '' ">
+                    AND LEFT(t1.time_stamp, 10) BETWEEN #{statistics.spInboundTime.start} and #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start != null and statistics.spOutboundTime.start != '' and statistics.spOutboundTime.end != null and statistics.spOutboundTime.end != '' ">
+                    AND LEFT(t2.time_stamp, 10) BETWEEN #{statistics.spOutboundTime.start} and #{statistics.spOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != null and statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end != null and statistics.retailInboundTime.end != '' ">
+                    AND LEFT(t3.time_stamp, 10) BETWEEN #{statistics.retailInboundTime.start} and #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start != null and statistics.retailOutboundTime.start != '' and statistics.retailOutboundTime.end != null and statistics.retailOutboundTime.end != '' ">
+                    AND LEFT(t4.time_stamp, 10) BETWEEN #{statistics.retailOutboundTime.start} and #{statistics.retailOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.completeFlag != null">
+                <if test="statistics.completeFlag == 1">
+                    AND qr.complete_flag = 'X'
+                </if>
+                <if test="statistics.completeFlag == 2">
+                    AND qr.complete_flag is null
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start != '' and statistics.spInboundTime.end == ''">
+                    AND LEFT(t1.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.spInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.spInboundTime != null">
+                <if test="statistics.spInboundTime.start == '' and statistics.spInboundTime.end != ''">
+                    AND LEFT(t1.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start != '' and statistics.spOutboundTime.end == ''">
+                    AND LEFT(t2.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.spOutboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.spOutboundTime != null">
+                <if test="statistics.spOutboundTime.start == '' and statistics.spOutboundTime.end != ''">
+                    AND LEFT(t2.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.spInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start != '' and statistics.retailInboundTime.end == ''">
+                    AND LEFT(t3.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.retailInboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.retailInboundTime != null">
+                <if test="statistics.retailInboundTime.start == '' and statistics.retailInboundTime.end != ''">
+                    AND LEFT(t3.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.retailInboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start != '' and statistics.retailOutboundTime.end == ''">
+                    AND LEFT(t4.time_stamp, 10) <![CDATA[ >= ]]> #{statistics.retailOutboundTime.start}
+                </if>
+            </if>
+            <if test="statistics.retailOutboundTime != null">
+                <if test="statistics.retailOutboundTime.start == '' and statistics.retailOutboundTime.end != ''">
+                    AND LEFT(t4.time_stamp, 10) <![CDATA[ <= ]]> #{statistics.retailOutboundTime.end}
+                </if>
+            </if>
+            <if test="statistics.rtlInFactoryName != null and statistics.rtlInFactoryName != ''">
+                AND  t3.cust_name like #{statistics.rtlInFactoryName}
+            </if>
+        </where>
+        ORDER BY t.time_stamp DESC
+    </select>
+
+
+    <select id="getAllTransVo" parameterType="java.lang.String" resultType="com.winchannel.traceability.commons.domain.traceability.vo.TransVo">
+        select order_no,COUNT(order_no) as skuNum
+        from trace_trans
+        WHERE
+        trans_type = 'out'
+        <if test="orderCategory == 'gy'">
+            and cust_type = 'SP'
+        </if>
+        <if test="orderCategory == 'longtail'">
+            and cust_type = 'CDC'
+        </if>
+        and is_deleted=0
+        GROUP BY order_no
+        having order_no in
+            <foreach collection="list" item="item" separator="," open="(" close=")">
+                #{item}
+            </foreach>
+    </select>
+
+
+    <select id="getTraceSpTransferRecord" parameterType="java.lang.String" resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceSpTransferRecord">
+        WITH tr1 AS (
+        SELECT
+        MAX (t.time_stamp) AS time_stamp,
+        t.gy_do_number,
+        t.sku_code,
+        COUNT (t.sku_code) AS sku_num,
+        MAX (i.rtm_plant) AS rtm_plant,
+        MAX (i.cust_name) AS cust_name
+        FROM
+        trace_trans t
+        LEFT JOIN base_customer_info i ON t.sap_custno = i.cust_code
+        WHERE
+        t.cust_type = 'SP'
+        AND t.trans_type = 'in'
+        AND t.is_deleted = 0
+        AND t.gy_do_number IN (
+        SELECT
+        t.gy_do_number
+        FROM
+        trace_trans t
+        WHERE
+        t.cust_type = 'SP'
+        AND t.trans_type = 'spout'
+        AND t.is_deleted = 0
+        GROUP BY
+        t.gy_do_number
+        )
+        GROUP BY
+        t.gy_do_number,
+        t.sku_code
+        ),
+        tr2 AS (
+        SELECT
+        MAX (t.sap_custno) AS sap_custno,
+        t.gy_do_number,
+        MAX (i.rtm_plant) AS rtm_plant
+        FROM
+        trace_trans t
+        LEFT JOIN base_customer_info i ON t.sap_custno = i.cust_code
+        WHERE
+        t.cust_type = 'SP'
+        AND t.trans_type = 'spout'
+        AND t.is_deleted = 0
+        GROUP BY
+        t.gy_do_number
+        ),
+        tr3 AS (
+        SELECT
+        qr.gy_do_number,
+        qr.sku_code,
+        COUNT (qr.sku_code) AS sku_num
+        FROM
+        trace_mdm_qr_code qr
+        WHERE
+        qr.source = 'sp_ship'
+        GROUP BY
+        qr.gy_do_number,
+        qr.sku_code
+        ) SELECT
+        LEFT(MAX (t.time_stamp),10) AS time_stamp,
+        LEFT (MAX(t2.rtm_plant), 4) AS out_rtm_plant,
+        MAX (t.cust_name) AS sp_out_cust_name,
+        t.gy_do_number,
+        t.sku_code,
+        MAX (p.prod_name) AS sku_name,
+        COUNT (t3.sku_num) AS qr_out_sku_num,
+        COUNT (t.sku_code) AS sp_out_sku_num,
+        LEFT(MAX (t1.time_stamp),10) AS in_time_stamp,
+        LEFT (MAX(t1.rtm_plant), 4) AS in_rtm_plant,
+        MAX (t1.cust_name) AS in_cust_name,
+        COUNT (t1.sku_code) AS sp_in_sku_num
+        FROM
+        trace_trans t
+        LEFT JOIN tr1 t1 ON t.gy_do_number = t1.gy_do_number
+        AND t.sku_code = t1.sku_code
+        LEFT JOIN tr2 t2 ON t.sap_custno = t2.sap_custno
+        LEFT JOIN tr3 t3 ON t.gy_do_number = t3.gy_do_number
+        AND t.sku_code = t3.sku_code
+        LEFT JOIN trace_mdm_product p ON t.sku_code = p.prod_code AND p.is_deleted = 0
+        WHERE
+        t.cust_type = 'SP'
+        AND t.trans_type = 'spout'
+        AND t.is_deleted = 0
+        <if test="refreshType == 1">
+            and (CURRENT_DATE - m.CREATED::date)= 0;
+        </if>
+        <if test="list !=null ">
+            AND t.gy_do_number in
+            <foreach collection="list" item="item" separator="," open="(" close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        t.gy_do_number,
+        t.sku_code
+        ORDER BY
+        time_stamp DESC,
+        t.gy_do_number,
+        t.sku_code
+    </select>
+
+    <select id="getDraftAllTransVo" parameterType="java.lang.String" resultType="com.winchannel.traceability.commons.domain.traceability.vo.TransVo">
+        select order_no,COUNT(order_no) as skuNum
+        from trace_trans
+        WHERE
+        trans_type = 'draft'
+        <if test="orderCategory == 'gy'">
+            and cust_type = 'SP'
+        </if>
+        <if test="orderCategory == 'longtail'">
+            and cust_type = 'CDC'
+        </if>
+        and is_deleted=0
+        GROUP BY order_no
+        having order_no in
+        <foreach collection="list" item="item" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="getOutAndReturnDraftReutrnGoodsTransVo" parameterType="java.lang.String" resultType="com.winchannel.traceability.commons.domain.traceability.vo.TransVo">
+        select order_no,COUNT(order_no) as skuNum
+        from trace_trans
+        WHERE
+        trans_type in ('return','returnDraft')
+        <if test="orderCategory == 'gy'">
+            and cust_type = 'SP'
+        </if>
+        <if test="orderCategory == 'longtail'">
+            and cust_type = 'CDC'
+        </if>
+        and is_deleted=0
+        GROUP BY order_no
+        having order_no in
+        <foreach collection="list" item="item" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="moreSpcdcStaticsData"  resultType="com.winchannel.traceability.commons.domain.traceability.vo.SelectSpcdcoutStaticListVo">
+        SELECT
+            sap_custno as sapCustno,
+            cust_name as custName,
+            customer_gps_factory_name as customerGpsFactoryName,
+            order_no as orderNo,
+            sku_code as skuCode,
+            COUNT ( sku_code ) AS skuCount,
+            max(time_stamp) as timeStamp
+        FROM
+            trace_trans
+        WHERE
+            is_deleted = '0'
+            AND cust_type = 'SP'
+            AND trans_type = 'out'
+            <if test="getSpcdcOutStaticDto.sapCustno != null and getSpcdcOutStaticDto.sapCustno != '' ">
+                and sap_custno = #{getSpcdcOutStaticDto.sapCustno}
+            </if>
+            <if test="getSpcdcOutStaticDto.custName != null and getSpcdcOutStaticDto.custName != '' ">
+                and cust_name like #{getSpcdcOutStaticDto.custName}
+            </if>
+            <if test="getSpcdcOutStaticDto.orderNo != null and getSpcdcOutStaticDto.orderNo != '' ">
+                and order_no like #{getSpcdcOutStaticDto.orderNo}
+            </if>
+            <if test="getSpcdcOutStaticDto.customerGpsFactoryName != null and getSpcdcOutStaticDto.customerGpsFactoryName != '' ">
+                and customer_gps_factory_name like #{getSpcdcOutStaticDto.customerGpsFactoryName}
+            </if>
+            <if test="getSpcdcOutStaticDto.spOutTimeStart != null and getSpcdcOutStaticDto.spOutTimeStart != '' ">
+                and LEFT(time_stamp, 10) &gt;= #{getSpcdcOutStaticDto.spOutTimeStart}
+            </if>
+            <if test="getSpcdcOutStaticDto.spOutTimeEnd != null and getSpcdcOutStaticDto.spOutTimeEnd != '' ">
+                and  LEFT(time_stamp, 10)  &lt;= #{getSpcdcOutStaticDto.spOutTimeEnd}
+            </if>
+        GROUP BY
+            sap_custno,
+            cust_name,
+            customer_gps_factory_name,
+            order_no,
+            sku_code
+        ORDER BY
+             max(time_stamp) DESC
+        <if test="offset != null  ">
+            offset #{offset} ROWS FETCH NEXT #{size} ROWS ONLY;
+        </if>
+    </select>
+
+    <select id="moreSpcdcStaticsCount" parameterType ="com.winchannel.traceability.commons.domain.traceability.dto.GetSpcdcOutStaticDto" resultType="java.lang.Integer">
+        select count(num) from (
+            SELECT
+            count(*) as num
+            FROM
+            trace_trans
+            WHERE
+            is_deleted = '0'
+            AND cust_type = 'SP'
+            AND trans_type = 'out'
+            <if test="getSpcdcOutStaticDto.sapCustno != null and getSpcdcOutStaticDto.sapCustno != '' ">
+                and sap_custno =  #{getSpcdcOutStaticDto.sapCustno}
+            </if>
+            <if test="getSpcdcOutStaticDto.custName != null and getSpcdcOutStaticDto.custName != '' ">
+                and cust_name like #{getSpcdcOutStaticDto.custName}
+            </if>
+            <if test="getSpcdcOutStaticDto.orderNo != null and getSpcdcOutStaticDto.orderNo != '' ">
+                and order_no like #{getSpcdcOutStaticDto.orderNo}
+            </if>
+            <if test="getSpcdcOutStaticDto.customerGpsFactoryName != null and getSpcdcOutStaticDto.customerGpsFactoryName != '' ">
+                and customer_gps_factory_name like #{getSpcdcOutStaticDto.customerGpsFactoryName}
+            </if>
+            <if test="getSpcdcOutStaticDto.spOutTimeStart != null and getSpcdcOutStaticDto.spOutTimeStart != '' ">
+                and LEFT(time_stamp, 10) &gt;= #{getSpcdcOutStaticDto.spOutTimeStart}
+            </if>
+            <if test="getSpcdcOutStaticDto.spOutTimeEnd != null and getSpcdcOutStaticDto.spOutTimeEnd != '' ">
+                and LEFT(time_stamp, 10) &lt;= #{getSpcdcOutStaticDto.spOutTimeEnd}
+            </if>
+            GROUP BY
+            sap_custno,
+            cust_name,
+            customer_gps_factory_name,
+            order_no,
+            sku_code
+        ) t
+    </select>
+
+    <select id="getTraceTransListByQrCode" parameterType="java.lang.String" resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceTrans">
+        select *
+        from trace_trans
+        <where>
+            is_deleted = 0
+            <if test="transType != null and transType != ''">
+                AND trans_type = #{transType,jdbcType=VARCHAR}
+            </if>
+            <if test="custType != null and custType != ''">
+                AND cust_type = #{custType,jdbcType=VARCHAR}
+            </if>
+            <if test="qrCodeList != null and qrCodeList.size > 0 " >
+                AND qr_code in
+                <foreach collection="qrCodeList" item="item" open="(" close=")" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="getTraceTransListByQrCodeNew" parameterType="java.lang.String" resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceTrans">
+        select *
+        from trace_trans
+        <where>
+            is_deleted = 0
+            <if test="transType != null and transType != ''">
+                AND trans_type = #{transType,jdbcType=VARCHAR}
+            </if>
+            <if test="custType != null and custType != ''">
+                AND cust_type = #{custType,jdbcType=VARCHAR}
+            </if>
+            <if test="gyDoNumber != null and gyDoNumber != ''">
+                AND gy_do_number = #{gyDoNumber,jdbcType=VARCHAR}
+            </if>
+            <if test="qrCodeList != null and qrCodeList.size > 0 " >
+                AND qr_code in
+                <foreach collection="qrCodeList" item="item" open="(" close=")" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+</mapper>

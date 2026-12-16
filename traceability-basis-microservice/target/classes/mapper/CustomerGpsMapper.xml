@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.basis.mapper.CustomerGpsMapper">
+    <select id="selectCustomerGpsList"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.DataStatisticsDto"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.SelectCustomerGpsListVo">
+        SELECT
+        i.cust_code,
+        i.cust_name,
+        g.factory_name,
+        g.gps_lon,
+        g.gps_lat,
+        g.id
+        FROM
+        base_customer_gps g
+        LEFT JOIN base_customer_info i ON g.cust_id = i.id
+        WHERE
+        g.is_deleted = 0
+        <if test="custCode != null and custCode != ''">
+            AND i.cust_code in (${custCode})
+        </if>
+        <if test="selectCustomerGpsListDto.factoryName != null and selectCustomerGpsListDto.factoryName != ''">
+            AND  g.factory_name like #{selectCustomerGpsListDto.factoryName}
+        </if>
+        ORDER BY g.created_time DESC
+    </select>
+    <insert id="customerGpsInsertBatch">
+        insert into base_customer_gps (
+        cust_id,
+        gps_lon,
+        gps_lat,
+        factory_name,
+        created_time,
+        updated_time,
+        updated_by,
+        created_by,
+        is_deleted,
+        version
+        ) VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.custId},
+
+            #{item.gpsLon},
+
+            #{item.gpsLat},
+
+            #{item.factoryName},
+
+            #{item.createdTime},
+
+            #{item.updatedTime},
+
+            #{item.updatedBy},
+
+            #{item.createdBy},
+
+            #{item.isDeleted},
+
+            #{item.version}
+            )
+        </foreach>
+    </insert>
+
+    <select id="selectRelOrSpCustomerGpsList"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.DataStatisticsDto"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.SelectCustomerGpsListVo">
+        SELECT
+        i.cust_code,
+        i.cust_name,
+        g.factory_name,
+        g.gps_lon,
+        g.gps_lat,
+        g.id,
+        g.permission_type as permissionType,
+        g.factory_type as factoryType, <!--暂时用经度代替仓库类型 需要修改 -->
+        g.is_allow_relevance as isAllowRelevance, <!--是否允许关联：1:开启；2：关闭（针对服务商） -->
+        g.is_allow_replace as isAllowReplace <!--是否允许替换：1:开启；2：关闭（针对服务商） -->
+        FROM
+        base_customer_gps g
+        LEFT JOIN base_customer_info i ON g.cust_id = i.id
+        WHERE
+        g.is_deleted = 0
+        <if test="list != null and list.size() >0">
+            AND i.cust_code in
+            <foreach collection="list" item="custCode" open="(" close=")" separator=",">
+                #{custCode}
+            </foreach>
+        </if>
+        <if test="selectCustomerGpsListDto.custName != null and selectCustomerGpsListDto.custName != ''">
+            AND  i.cust_name like #{selectCustomerGpsListDto.custName}
+        </if>
+        <if test="selectCustomerGpsListDto.custType != null and selectCustomerGpsListDto.custType != ''">
+            AND  i.cust_type = #{selectCustomerGpsListDto.custType}
+        </if>
+        ORDER BY g.created_time DESC
+    </select>
+
+    <select id="selectGpsList"
+            resultType="com.winchannel.traceability.commons.domain.traceability.model.BaseCustomerGps">
+        SELECT
+        i.cust_code,
+        i.cust_name,
+        g.factory_name,
+        g.gps_lon,
+        g.gps_lat,
+        g.id,
+        g.factory_type as factoryType
+        FROM
+        base_customer_gps g
+        LEFT JOIN base_customer_info i ON g.cust_id = i.id
+        WHERE
+        g.is_deleted = 0
+        <if test="custCode != null and custCode != ''">
+            AND  i.cust_code = #{custCode}
+        </if>
+        <if test="custType != null and custType != ''">
+            AND  i.cust_type = #{custType}
+        </if>
+        <if test="factoryType != null and factoryType != ''">
+            AND  g.factory_type = #{factoryType}
+        </if>
+        ORDER BY g.created_time DESC
+    </select>
+
+    <update id="deleteCustomerGpsById" parameterType="com.winchannel.traceability.commons.domain.user.model.CustomerGps">
+        update base_customer_gps
+        set
+            is_deleted = 1,
+            updated_time = #{updatedTime,jdbcType=TIMESTAMP},
+            updated_by = #{updatedBy,jdbcType=VARCHAR}
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+</mapper>

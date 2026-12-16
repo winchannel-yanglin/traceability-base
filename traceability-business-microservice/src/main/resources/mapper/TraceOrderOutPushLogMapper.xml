@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.TraceOrderOutPushLogMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.winchannel.traceability.commons.domain.traceability.model.TraceOrderOutPushLog">
+        <id column="id" jdbcType="BIGINT" property="id" />
+        <result column="order_no" jdbcType="VARCHAR" property="orderNo" />
+        <result column="trans_type" jdbcType="VARCHAR" property="transType" />
+        <result column="submit_ship_goods_date" jdbcType="VARCHAR" property="submitShipGoodsDate" />
+        <result column="cancel_date" jdbcType="VARCHAR" property="cancelDate" />
+        <result column="code" jdbcType="VARCHAR" property="code" />
+        <result column="msg" jdbcType="VARCHAR" property="msg" />
+        <result column="success_flag" jdbcType="VARCHAR" property="successFlag" />
+        <result column="created" jdbcType="TIMESTAMP" property="created" />
+        <result column="updated" jdbcType="TIMESTAMP" property="updated" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, order_no, trans_type, submit_ship_goods_date, cancel_date,
+        code, msg, success_flag, created, updated
+    </sql>
+
+    <insert id="insertBatch">
+        INSERT INTO trace_order_out_push_log (
+             order_no,
+             trans_type,
+             submit_ship_goods_date,
+             cancel_date,
+             code,
+             msg,
+             success_flag,
+             created,
+             updated
+        )
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+        (
+            #{item.orderNo,jdbcType=VARCHAR},
+            #{item.transType,jdbcType=VARCHAR},
+            #{item.submitShipGoodsDate,jdbcType=VARCHAR},
+            #{item.cancelDate,jdbcType=VARCHAR},
+            #{item.code,jdbcType=VARCHAR},
+            #{item.msg,jdbcType=VARCHAR},
+            #{item.successFlag,jdbcType=VARCHAR},
+            #{item.created,jdbcType=TIMESTAMP},
+            #{item.updated,jdbcType=TIMESTAMP}
+	    )
+        </foreach>
+    </insert>
+
+    <select id="queryTraceOrderOutPushLogByOrder" parameterType="java.lang.String" resultMap="BaseResultMap">
+        select top 1
+        <include refid="Base_Column_List" />
+        from trace_order_out_push_log
+        where order_no = #{orderNo,jdbcType=VARCHAR} and trans_type = #{transType,jdbcType=VARCHAR}
+    </select>
+
+    <update id="batchUpdate">
+        update trace_order_out_push_log
+        set success_flag = #{successFlag,jdbcType=VARCHAR},
+            code = #{code,jdbcType=VARCHAR},
+            msg = #{msg,jdbcType=VARCHAR},
+            updated = NOW()
+        where order_no in
+        <foreach collection="list" item="orderNo" open="(" close=")" separator=",">
+            #{orderNo,jdbcType=VARCHAR}
+        </foreach>
+        and success_flag != '1' and trans_type = #{transType,jdbcType=VARCHAR}
+    </update>
+
+    <select id="getWaitSyncTpOutOrderList" parameterType="java.lang.String" resultType="java.lang.String">
+        select order_no
+        from trace_order_out_push_log
+        where trans_type=#{transType,jdbcType=VARCHAR} and (success_flag ='0'or (success_flag ='2' and code = '3000'))
+        order by created desc
+    </select>
+
+    <update id="autoRefreshLabelPrintDo">
+        update tr
+        set tr.rtm_deliv_vbeln = rd.gy_do_number
+            from trace_rtm_order_time_record tr
+            inner join rtm_order_master_data rd on tr.order_code=rd.order_no
+        where tr.rtm_deliv_vbeln is null and rd.gy_do_number is not null
+    </update>
+
+    <select id="getWaitProcessBarCode" resultType="java.lang.String">
+        select BARCODE from SPE_GY_TRACE_SYNC_TRACE_MASTER m
+        where m.ISUPDATE='0' and RTMORDER is null and STATUS is null
+        and m.created > '2025-01-01 01:00:00.000'
+        and exists(
+            select 1 from trace_mdm_qr_code tc where m.barcode=tc.bead_barcode and tc.is_deleted='0'
+        )
+        and not exists(
+            select 1 from trace_trans tt where m.barcode=tt.bead_barcode and tt.is_deleted='0' and tt.trans_type='out' and tt.cust_type='SP'
+        )
+    </select>
+
+    <update id="updateWaitProcessInfo" parameterType="java.lang.String">
+        update trace_trans set is_deleted = 1 where trans_id in(
+            select trans_id from trace_trans
+             where bead_barcode in
+            <foreach collection="barCodeList" item="barCode" index="index" open="(" separator="," close=")">
+                #{barCode,jdbcType=VARCHAR}
+            </foreach>
+            and cust_type='SP' and is_deleted='0'
+        )
+    </update>
+
+    <update id="unbindTradeMdmQrCode" parameterType="java.lang.String">
+        update trace_mdm_qr_code set is_deleted = 1 where id in(
+            select id from trace_mdm_qr_code
+            where bead_barcode in
+            <foreach collection="barCodeList" item="barCode" index="index" open="(" separator="," close=")">
+                #{barCode,jdbcType=VARCHAR}
+            </foreach>
+            and is_deleted='0'
+        )
+    </update>
+
+</mapper>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.TraceMdmProductMapper">
+    <select id="getTraceMdmProductList" resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceMdmProduct">
+        SELECT * from trace_mdm_product
+        where ext_code is not NULL AND prod_name is NULL AND is_deleted = 0
+    </select>
+
+    <update id="updateProdNameByProdCode" parameterType="com.winchannel.traceability.commons.domain.traceability.model.TraceMdmProduct">
+        update trace_mdm_product set prod_name = #{prodName,jdbcType = VARCHAR}
+        where prod_code = #{prodCode,jdbcType = VARCHAR} AND is_deleted = 0
+    </update>
+</mapper>

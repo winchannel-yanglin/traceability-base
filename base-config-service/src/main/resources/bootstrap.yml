@@ -1,0 +1,55 @@
+server:
+  port: 8297
+
+spring:
+  application:
+    name: config-service
+
+  profiles:
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          searchLocations: classpath:/,classpath:/config/business/,classpath:/config/basis/,classpath:/config/gateway/,classpath:/config/file/,classpath:/config/messages/
+#          search-locations: file:///E:/config
+
+    # consul配置
+    consul:
+      host: localhost
+      port: 8500
+      discovery:
+        preferIpAddress: true
+        instance-id: ${spring.application.name}-${server.port}-${random.long}
+        healthCheckInterval: 10s
+        health-check-url: http://${spring.cloud.client.ip-address}:${server.port}/test
+        service-name: ${spring.application.name}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+    env:
+      enabled: false
+    heapdump:
+      enabled: false
+
+#eureka:
+#  instance:
+#    prefer-ip-address: true
+#    instance-id: ${spring.cloud.client.ip-address}:${spring.application.name}:${server.port}
+#    lease-expiration-duration-in-seconds: 10
+#    lease-renewal-interval-in-seconds: 5
+#  client:
+#    registry-fetch-interval-seconds: 5
+#    service-url:
+#      #单机版
+#      defaultZone: http://base-registry-service:8080/eureka
+#      # 集群版
+##      defaultZone: http://base-registry-service:8080/eureka
+#logging:
+#  config: classpath:logback-spring.xml

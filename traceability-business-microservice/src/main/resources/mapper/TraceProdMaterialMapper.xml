@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.TraceProdMaterialMapper">
+    <insert id="insertBatch">
+        insert into trace_prod_material (
+        tire_serial_no,
+        material_no,
+        production_week,
+        created_time,
+        created_by,
+        updated_time,
+        updated_by,
+        is_deleted,
+        version,
+        source
+        ) VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.tireSerialNo},
+
+            #{item.materialNo},
+
+            #{item.productionWeek},
+
+            #{item.createdTime},
+
+            #{item.createdBy},
+
+            #{item.updatedTime},
+
+            #{item.updatedBy},
+
+            #{item.isDeleted},
+
+            #{item.version},
+
+            #{item.source}
+            )
+        </foreach>
+    </insert>
+
+    <select id="selectMaterialNo" resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceProdMaterial">
+        select distinct(material_no) as material_no from trace_prod_material where is_deleted = 0
+    </select>
+
+    <select id="getImpSyncNumByDate" parameterType="java.lang.String" resultType="java.lang.Integer">
+		select COUNT(DISTINCT(tire_serial_no)) FROM trace_prod_material where created_time > #{startTime} and created_time &lt; #{endTime} and source = 1 and is_deleted = 0
+	</select>
+
+    <select id="getDomSyncNumByDate" parameterType="java.lang.String" resultType="java.lang.Integer">
+		select COUNT(DISTINCT(tire_serial_no)) FROM trace_prod_material where created_time > #{startTime} and created_time &lt; #{endTime} and source = 2 and is_deleted = 0
+	</select>
+
+
+    <select id="selectListByWrapper" resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceProdMaterial" >
+		SELECT
+	      id,tire_serial_no,material_no,production_week,source,created_time,updated_time,created_by,updated_by,is_deleted,version
+        FROM
+	      trace_prod_material
+	      ${ew.customSqlSegment}
+	</select>
+
+    <select id="selectALLCount"  resultType="java.lang.Integer" >
+		SELECT
+	     count (*)
+        FROM
+	      trace_prod_material
+	      ${ew.customSqlSegment}
+	</select>
+</mapper>

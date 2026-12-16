@@ -1,0 +1,50 @@
+server:
+  port: 6280
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    config:
+      label: gateway
+      discovery:
+        enabled: true
+        service-id: config-service
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true # 不区分大小写
+    # consul配置
+    consul:
+      host: localhost
+      port: 8500
+      discovery:
+        preferIpAddress: true
+        instance-id: ${spring.application.name}-${server.port}-${random.long}
+        healthCheckInterval: 10s
+        health-check-url: http://${spring.cloud.client.ip-address}:${server.port}/test
+        service-name: ${spring.application.name}
+
+# 与 config/gateway 一致：本地未拉到远端配置时也不要暴露管理面
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+    gateway:
+      enabled: false
+    env:
+      enabled: false
+    heapdump:
+      enabled: false
+    refresh:
+      enabled: false
+    beans:
+      enabled: false
+    mappings:
+      enabled: false
+    configprops:
+      enabled: false

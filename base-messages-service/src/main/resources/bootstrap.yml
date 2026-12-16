@@ -1,0 +1,52 @@
+server:
+  port: 8004
+
+spring:
+  application:
+    name: messages-service #配置文件名称
+  cloud:
+   config:
+    label: messages
+    discovery:
+     enabled: true
+     service-id: config-service
+     # consul配置
+   consul:
+     host: localhost
+     port: 8500
+     discovery:
+       preferIpAddress: true
+       instance-id: ${spring.application.name}-${server.port}-${random.long}
+       healthCheckInterval: 10s
+       health-check-url: http://${spring.cloud.client.ip-address}:${server.port}/test
+       service-name: ${spring.application.name}
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 500MB
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+    env:
+      enabled: false
+    heapdump:
+      enabled: false
+    refresh:
+      enabled: false
+
+#控制台打印sql语句
+logging:
+  level:
+    com.winchannel.traceability.business.mapper: debug
+
+feign:
+  #开启hystrix
+  hystrix:
+    enabled: true

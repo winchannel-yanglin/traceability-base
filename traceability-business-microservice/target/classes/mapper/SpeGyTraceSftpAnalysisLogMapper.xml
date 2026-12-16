@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.SpeGyTraceSftpAnalysisLogMapper">
+    <insert id="insertBatch">
+        insert into SPE_GY_TRACE_SFTP_ANALYSIS_LOG (
+        ID,
+        ANALYSIS_FILE_TYPE,
+        FILE_NAME,
+        IS_EXIST_ERROR_DATA,
+        TOTAL_ANALYSIS_COUNT,
+        SUCCESS_ANALYSIS_COUNT,
+        FAIL_ANALYSIS_COUNT,
+        created_time,
+        updated_time
+        ) VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.id},
+            #{item.analysisFileType},
+            #{item.fileName},
+            #{item.isExistErrorData},
+            #{item.totalAnalysisCount},
+            #{item.successAnalysisCount},
+            #{item.failAnalysisCount},
+            #{item.createdTime},
+            #{item.updatedTime}
+            )
+        </foreach>
+    </insert>
+
+
+    <select id="selectSftpAnalysisLogById" resultType="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSftpAnalysisLog" parameterType="java.lang.String">
+        select *
+        from SPE_GY_TRACE_SFTP_ANALYSIS_LOG
+        where ID = #{id}
+    </select>
+
+
+    <update id="updateSftpAnalysisLogById">
+        update SPE_GY_TRACE_SFTP_ANALYSIS_LOG
+        <set>
+            <if test="isExistErrorData != null and isExistErrorData != ''">
+                IS_EXIST_ERROR_DATA = #{isExistErrorData,jdbcType=VARCHAR},
+            </if>
+            <if test="totalAnalysisCount != null">
+                TOTAL_ANALYSIS_COUNT = #{totalAnalysisCount,jdbcType=INTEGER},
+            </if>
+            <if test="successAnalysisCount != null">
+                SUCCESS_ANALYSIS_COUNT = #{successAnalysisCount,jdbcType=INTEGER},
+            </if>
+            <if test="failAnalysisCount != null">
+                FAIL_ANALYSIS_COUNT = #{failAnalysisCount,jdbcType=INTEGER},
+            </if>
+            <if test="updatedTime != null">
+                UPDATED_TIME =  #{updatedTime,jdbcType=TIMESTAMP}
+            </if>
+        </set>
+        where id = #{id,jdbcType=VARCHAR}
+    </update>
+
+
+    <insert id="insertOne">
+        insert into SPE_GY_TRACE_SFTP_ANALYSIS_LOG (
+        ID,
+        ANALYSIS_FILE_TYPE,
+        FILE_NAME,
+        IS_EXIST_ERROR_DATA,
+        SUCCESS_ANALYSIS_COUNT,
+        FAIL_ANALYSIS_COUNT,
+        created_time,
+        updated_time
+        )
+        VALUES(
+            #{item.id},
+            #{item.analysisFileType},
+            #{item.fileName},
+            #{item.isExistErrorData},
+            #{item.successAnalysisCount},
+            #{item.failAnalysisCount},
+            #{item.createdTime},
+            #{item.updatedTime}
+        )
+    </insert>
+
+</mapper>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.TraceMdmQrCodeVerMapper">
+    <insert id="insertBatch">
+        INSERT INTO trace_mdm_qr_code_ver
+	        (
+	        VERSION,
+	        GYCODE,
+	        SALE_COUNTRY,
+	        VALID_FROM,
+	        VALID_TO,
+	        CREATED,
+	        CREATED_BY,
+	        UPDATED,
+	        UPDATED_BY
+	        )
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+        	(
+        	#{item.version},
+        	#{item.gycode},
+        	#{item.saleCountry},
+        	#{item.validFrom},
+        	#{item.validTo},
+        	#{item.created},
+        	#{item.createdBy},
+        	#{item.updated},
+        	#{item.updatedBy}
+        	)
+        </foreach>
+    </insert>
+
+</mapper>

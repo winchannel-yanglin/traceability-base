@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.SpoutTraceTransMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.winchannel.traceability.commons.domain.traceability.model.SpoutTraceTrans">
+        <id column="trans_id" property="transId" />
+        <result column="qr_code" property="qrCode" />
+        <result column="sap_custno" property="sapCustno" />
+        <result column="cust_type" property="custType" />
+        <result column="cust_name" property="custName" />
+        <result column="trans_type" property="transType" />
+        <result column="time_stamp" property="timeStamp" />
+        <result column="time_zone" property="timeZone" />
+        <result column="order_no" property="orderNo" />
+        <result column="sku_code" property="skuCode" />
+        <result column="created_time" property="createdTime" />
+        <result column="created_by" property="createdBy" />
+        <result column="create_spname" property="createSpname" />
+        <result column="create_sp" property="createSp" />
+        <result column="is_deleted" property="isDeleted" />
+        <result column="version" property="version" />
+        <result column="customer_gps_id" property="customerGpsId" />
+        <result column="bead_barcode" property="beadBarcode" />
+        <result column="gy_do_number" property="gyDoNumber" />
+        <result column="link_type" property="linkType" />
+        <result column="customer_gps_factory_name" property="customerGpsFactoryName" />
+        <result column="refund_trace_optype" property="refundTraceOptype" />
+        <result column="production_week" property="productionWeek" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        trans_id, qr_code, sap_custno, cust_type, cust_name, trans_type, time_stamp, time_zone, order_no, sku_code, created_time, created_by, create_spname, create_sp, is_deleted, version, customer_gps_id, bead_barcode, gy_do_number, link_type, customer_gps_factory_name, refund_trace_optype, sap_material_number
+    </sql>
+
+</mapper>

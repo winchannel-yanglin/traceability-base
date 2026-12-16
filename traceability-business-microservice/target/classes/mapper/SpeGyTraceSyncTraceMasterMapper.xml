@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.SpeGyTraceSyncTraceMasterMapper">
+    <resultMap id="BaseResultMap" type="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSyncTraceMaster">
+        <id column="ID" jdbcType="NUMERIC" property="id"/>
+        <result column="ROWID" jdbcType="VARCHAR" property="rowid"/>
+        <result column="BARCODE" jdbcType="VARCHAR" property="barcode"/>
+        <result column="QRCODE" jdbcType="VARCHAR" property="qrcode"/>
+        <result column="REPLQRCODE" jdbcType="VARCHAR" property="replqrcode"/>
+        <result column="GYDONUMBER" jdbcType="VARCHAR" property="gydonumber"/>
+        <result column="SHIPNUMBER3PL" jdbcType="VARCHAR" property="shipnumber3pl"/>
+        <result column="SAPMATCODE" jdbcType="VARCHAR" property="sapmatcode"/>
+        <result column="TIMESTAMP" jdbcType="VARCHAR" property="timestamp"/>
+        <result column="TIMEZONE" jdbcType="VARCHAR" property="timezone"/>
+        <result column="CPLTDFLAG" jdbcType="VARCHAR" property="cpltdflag"/>
+        <result column="CREATED" jdbcType="TIMESTAMP" property="created"/>
+        <result column="UPDATED" jdbcType="TIMESTAMP" property="updated"/>
+		<result column="SOLDTO" jdbcType="VARCHAR" property="soldto"/>
+		<result column="RTMORDER" jdbcType="VARCHAR" property="rtmorder"/>
+		<result column="STATUS" jdbcType="VARCHAR" property="status"/>
+		<result column="order_type" jdbcType="VARCHAR" property="orderType"/>
+    </resultMap>
+
+    <insert id="save" parameterType="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSyncTraceMaster">
+        INSERT INTO SPE_GY_TRACE_SYNC_TRACE_MASTER
+	        (
+	            ROWID,
+	            BARCODE,
+	            QRCODE,
+	            REPLQRCODE,
+	            GYDONUMBER,
+	            SHIPNUMBER3PL,
+	            SAPMATCODE,
+	            TIMESTAMP,
+	            TIMEZONE,
+	            CPLTDFLAG,
+	            CREATED,
+	            UPDATED,
+	            SOLDTO,
+	            RTMORDER,
+	            STATUS,
+	            order_type
+	        )
+        VALUES
+        	(
+        	    #{rowid,jdbcType=VARCHAR},
+        	    #{barcode,jdbcType=VARCHAR},
+        	    #{qrcode,jdbcType=VARCHAR},
+        	    #{replqrcode,jdbcType=VARCHAR},
+        	    #{gydonumber,jdbcType=VARCHAR},
+        	    #{shipnumber3pl,jdbcType=VARCHAR},
+        	    #{sapmatcode,jdbcType=VARCHAR},
+        	    #{timestamp,jdbcType=VARCHAR},
+        	    #{timezone,jdbcType=VARCHAR},
+        	    #{cpltdflag,jdbcType=VARCHAR},
+        	    #{created,jdbcType=TIMESTAMP},
+        	    #{updated,jdbcType=TIMESTAMP},
+        	    #{soldto,jdbcType=VARCHAR},
+        	    #{rtmorder,jdbcType=VARCHAR},
+        	    #{status,jdbcType=VARCHAR},
+        	    #{orderType,jdbcType=VARCHAR}
+        	)
+    </insert>
+
+	<select id="querySyncData" resultType="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSyncTraceMaster">
+		select
+			m.*
+		from spe_gy_trace_sync_trace_master m
+		where 1=1 and isupdate=0 order by m.created desc
+	</select>
+
+<!--	<select id="querySyncData" resultType="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSyncTraceMaster">-->
+<!--		SELECT * FROM (-->
+<!--		SELECT *,row_number() OVER (partition BY QRCODE ORDER BY CREATED DESC) AS rn  from SPE_GY_TRACE_SYNC_TRACE_MASTER where substring(QRCODE,43,22) not in-->
+<!--		(select qr_code from trace_mdm_qr_code)-->
+<!--		or BARCODE not in (select bead_barcode from trace_mdm_qr_code) ) t WHERE t.rn = 1-->
+<!--	</select>-->
+
+	<select id="queryOmitJdSyncData" resultType="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSyncTraceMaster">
+		select
+			m.*
+		from spe_gy_trace_sync_trace_master m
+		where m.order_type = '2'
+		  and m.isupdate = 0
+		  and exists (
+			select 1 from trace_mdm_qr_code c
+			where c.is_deleted = 0
+				and c.bead_barcode = m.barcode
+				and c.qr_code = m.qrcode
+		) order by m.created desc
+	</select>
+
+	<select id="getSyncNumByDate" parameterType="java.lang.String" resultType="java.lang.Integer">
+		select COUNT(DISTINCT(QRCODE)) from SPE_GY_TRACE_SYNC_TRACE_MASTER where TIMESTAMP > #{startTime} and TIMESTAMP &lt; #{endTime}
+	</select>
+
+
+	<!--
+		querySyncDataDateDiff：取「同一 BARCODE 出现多次」的最新一条（MAX(ID)）。
+		原写法三层嵌套 IN 子查询，全表 GROUP BY 三次，生产实测 ~15s / 逻辑读 10 万+。
+		改为一次 GROUP BY + JOIN，语义与原 SQL 完全等价（生产实测 ID 集合差集 = 0）：
+		  - dateDiffType=2（定时任务）：不加日期条件，全量重复条码
+		  - dateDiffType=1（手工接口）：日期条件只加在外层 m，与原 XML 一致
+		禁止加 CREATED 滚动窗口（会漏掉跨周重复条码，结果集从 5 万级变成十几条）。
+	-->
+	<select id="querySyncDataDateDiff" resultType="com.winchannel.traceability.commons.domain.traceability.model.SpeGyTraceSyncTraceMaster">
+		SELECT m.*
+		FROM SPE_GY_TRACE_SYNC_TRACE_MASTER m
+		INNER JOIN (
+			SELECT BARCODE, MAX(ID) AS MAX_ID
+			FROM SPE_GY_TRACE_SYNC_TRACE_MASTER
+			GROUP BY BARCODE
+			HAVING COUNT(BARCODE) > 1
+		) d ON m.ID = d.MAX_ID
+		<if test="dateDiffType == 1">
+			WHERE (CURRENT_DATE - m.CREATED::date) = 1
+		</if>
+	</select>
+
+</mapper>

@@ -1,0 +1,39 @@
+server:
+  port: 8002
+
+spring:
+  application:
+    name: basis-microservice
+  cloud:
+    config:
+      label: basis
+      discovery:
+        enabled: true
+        service-id: config-service
+    # consul配置
+    consul:
+      host: localhost
+      port: 8500
+      discovery:
+        preferIpAddress: true
+        instance-id: ${spring.application.name}-${server.port}-${random.long}
+        healthCheckInterval: 10s
+        health-check-url: http://${spring.cloud.client.ip-address}:${server.port}/test
+        service-name: ${spring.application.name}
+
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+    env:
+      enabled: false
+    heapdump:
+      enabled: false
+    refresh:
+      enabled: false

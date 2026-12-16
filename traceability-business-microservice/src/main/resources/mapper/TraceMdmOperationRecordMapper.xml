@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.TraceMdmOperationRecordMapper">
+    <select id="getTraceMdmOperationRecordList"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.GetSelectTraceMdmOperationRecordDto"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.TraceMdmOperationRecordVo">
+        WITH tr1 AS (
+        SELECT
+        MAX (id) AS id,
+        order_no,
+        sku_code,
+        COUNT (sku_code) AS success_num
+        FROM
+        trace_mdm_operation_record
+        WHERE
+        trace_mdm_operation_record.success_flag = '1'
+        GROUP BY
+        sku_code,
+        order_no
+        ),
+        tr2 AS (
+        SELECT
+        MAX (id) AS id,
+        order_no,
+        sku_code,
+        COUNT (sku_code) AS fail_num
+        FROM
+        trace_mdm_operation_record
+        WHERE
+        trace_mdm_operation_record.success_flag = '2'
+        GROUP BY
+        sku_code,
+        order_no
+        ) SELECT
+        t.order_no,
+        MAX (t.retailer_name) AS retailer_name,
+        MAX (t.quantity) AS quantity,
+        t.sku_code,
+        MAX (t.sku_num) AS sku_num,
+        CASE
+        WHEN MAX (t2.fail_num) IS NULL THEN
+        0
+        ELSE
+        MAX (t2.fail_num)
+        END fail_num,
+        CASE
+        WHEN MAX (t1.success_num) IS NULL THEN
+        0
+        ELSE
+        MAX (t1.success_num)
+        END success_num
+        FROM
+        trace_mdm_operation_record t
+        LEFT JOIN tr1 t1 ON t.id = t1.id
+        LEFT JOIN tr2 t2 ON t.id = t2.id
+        WHERE
+        t.is_deleted = 0
+        <if test="spCodeList != null and spCodeList != ''">
+            AND t.sp_code in (${spCodeList})
+        </if>
+        <if test="statistics.orderNo !=null and statistics.orderNo !=''">
+            AND t.order_no = #{statistics.orderNo}
+        </if>
+        <if test="statistics.scanCodeFlag !=null and statistics.scanCodeFlag !='' and statistics.scanCodeFlag == 1">
+            AND t.order_no not in
+            <foreach collection="list" item="item" separator="," open="(" close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="statistics.successFlag !=null and statistics.successFlag !=''">
+            AND t.success_flag = #{statistics.successFlag}
+        </if>
+        GROUP BY
+        t.sku_code,
+        t.order_no
+        ORDER BY
+        t.order_no DESC
+        <choose>
+            <when test="offset != null and offset >= 0 and size != null and size >= 0">
+                offset  #{offset} rows fetch next #{size} rows only;
+            </when>
+        </choose>
+    </select>
+
+
+    <select id="getTraceMdmOperationRecordListCount"
+            parameterType="com.winchannel.traceability.commons.domain.traceability.dto.TraceMdmOperationRecordDto"
+            resultType="com.winchannel.traceability.commons.domain.traceability.vo.TraceMdmOperationRecordVo">
+        WITH tr1 AS (
+        SELECT
+        MAX (id) AS id,
+        order_no,
+        sku_code,
+        COUNT (sku_code) AS success_num
+        FROM
+        trace_mdm_operation_record
+        WHERE
+        trace_mdm_operation_record.success_flag = '1'
+        GROUP BY
+        sku_code,
+        order_no
+        ),
+        tr2 AS (
+        SELECT
+        MAX (id) AS id,
+        order_no,
+        sku_code,
+        COUNT (sku_code) AS fail_num
+        FROM
+        trace_mdm_operation_record
+        WHERE
+        trace_mdm_operation_record.success_flag = '2'
+        GROUP BY
+        sku_code,
+        order_no
+        ) SELECT
+        t.sku_code
+        FROM
+        trace_mdm_operation_record t
+        LEFT JOIN tr1 t1 ON t.id = t1.id
+        LEFT JOIN tr2 t2 ON t.id = t2.id
+        WHERE
+        t.is_deleted = 0
+        <if test="spCodeList != null and spCodeList != ''">
+            AND t.sp_code in (${spCodeList})
+        </if>
+        <if test="statistics.orderNo !=null and statistics.orderNo !=''">
+            AND t.order_no = #{statistics.orderNo}
+        </if>
+        <if test="statistics.scanCodeFlag !=null and statistics.scanCodeFlag !='' and statistics.scanCodeFlag == 1">
+            AND t.order_no not in
+            <foreach collection="list" item="item" separator="," open="(" close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="statistics.successFlag !=null and statistics.successFlag !=''">
+            AND t.success_flag = #{statistics.successFlag}
+        </if>
+        GROUP BY
+        t.sku_code,
+        t.order_no
+    </select>
+</mapper>

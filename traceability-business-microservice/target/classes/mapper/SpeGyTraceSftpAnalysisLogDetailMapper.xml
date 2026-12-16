@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.SpeGyTraceSftpAnalysisLogDetailMapper">
+    <insert id="insertBatch">
+        insert into SPE_GY_TRACE_SFTP_ANALYSIS_LOG_DETAIL (
+        SFTP_ANALYSIS_ID,
+        ROW_NUM,
+        ANALYSIS_RECORD_INFO,
+        created_time
+        ) VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.sftpAnalysisId},
+            #{item.rowNum},
+            #{item.analysisRecordInfo},
+            #{item.createdTime}
+            )
+        </foreach>
+    </insert>
+
+
+    <insert id="insertOne">
+        insert into SPE_GY_TRACE_SFTP_ANALYSIS_LOG_DETAIL (
+        SFTP_ANALYSIS_ID,
+        ROW_NUM,
+        ANALYSIS_RECORD_INFO,
+        created_time
+        )
+        VALUES(
+            #{item.sftpAnalysisId},
+            #{item.rowNum},
+            #{item.analysisRecordInfo},
+            #{item.createdTime}
+        )
+    </insert>
+
+</mapper>

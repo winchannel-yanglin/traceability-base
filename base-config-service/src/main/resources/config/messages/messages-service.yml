@@ -1,0 +1,96 @@
+spring:
+  application:
+    name: messages-service
+    
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+
+  datasource:
+    # PostgreSQL（库名 traceability；本地/跳板隧道示例 127.0.0.1:15432，UAT/PROD 请改实际 RDS 地址）
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://127.0.0.1:15432/traceability?sslmode=require
+    username: postgres
+    password: QeovmMMDvQamuy8pEXBo
+    maxActive: 20
+    initialSize: 1
+    maxWait: 60000
+    minIdle: 1
+    timeBetweenEvictionRunsMillis: 60000
+    minEvictableIdleTimeMillis: 300000
+    validationQuery: select 1
+    testWhileIdle: true
+    testOnBorrow: true
+    testOnReturn: true
+    poolPreparedStatements: true
+    maxOpenPreparedStatements: 20
+    # ---- rollback: SQL Server ----
+    #    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+    #    url: jdbc:sqlserver://192.168.1.26:1433;DatabaseName=Traceability
+    #    username: WinDeveloper
+    #    password: winchannel666
+
+  redis:
+    # UAT ElastiCache；本地调试可改 127.0.0.1 并去掉 ssl
+    host: master.gy-ap-cn-qr-stg-cache-01.np0adv.cnw1.cache.amazonaws.com.cn
+    port: 6379
+    ssl: true
+
+  mail:
+    # 配置 SMTP 服务器地址
+    host: smtp.qq.com
+    # 发送者邮箱
+    username: 973462540@qq.com
+    # 配置密码，注意不是真正的密码，而是刚刚申请到的授权码
+#    password: rpdqbxgypmgpbbbd
+    password: vguywnvkbdohbaia
+    # 端口号465或587
+    port: 587
+    # 默认的邮件编码为UTF-8
+    default-encoding: UTF-8
+    # 配置SSL 加密工厂
+    properties:
+      mail:
+        smtp:
+          socketFactoryClass: javax.net.ssl.SSLSocketFactory
+        #表示开启 DEBUG 模式，这样，邮件发送过程的日志会在控制台打印出来，方便排查错误
+        debug: true
+
+
+mybatis:
+  mapperLocations: classpath:mapper/*.xml
+  type-aliases-package: com.winchannel.traceability.commons.domain    # 所有实体别名类所在包
+
+#控制台打印sql语句
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+pagehelper:
+  helperDialect: postgresql
+  # helperDialect: sqlserver  # rollback
+  reasonable: true
+  supportMethodsArguments: true
+  pageSizeZero: true
+  params: count=countSql
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+    env:
+      enabled: false
+    heapdump:
+      enabled: false
+    refresh:
+      enabled: false
+
+
+
+
+
+

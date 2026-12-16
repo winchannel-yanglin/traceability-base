@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.UniqueDataCleanupMapper">
+
+    <!-- trace_prod_material: (tire_serial_no, material_no) 活数据完全重复，保留最大 id -->
+    <update id="softDeleteProdMaterialDup">
+        UPDATE trace_prod_material AS t
+        SET is_deleted = 1,
+            updated_time = NOW(),
+            updated_by = #{updatedBy}
+        FROM (
+            SELECT id
+            FROM (
+                SELECT id,
+                       ROW_NUMBER() OVER (PARTITION BY tire_serial_no, material_no ORDER BY id DESC) AS rn
+                FROM trace_prod_material
+                WHERE is_deleted = 0
+            ) d
+            WHERE d.rn > 1
+        ) AS dup
+        WHERE t.id = dup.id
+    </update>
+
+    <select id="countProdMaterialDup" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+            SELECT tire_serial_no, material_no
+            FROM trace_prod_material
+            WHERE is_deleted = 0
+            GROUP BY tire_serial_no, material_no
+            HAVING COUNT(*) > 1
+        ) x
+    </select>
+
+    <!-- trace_lable_qrcode: (lable_code, intercept_qr_code) -->
+    <update id="softDeleteLableQrcodeDup">
+        UPDATE trace_lable_qrcode AS t
+        SET is_deleted = 1,
+            updated_time = NOW(),
+            updated_by = #{updatedBy}
+        FROM (
+            SELECT id
+            FROM (
+                SELECT id,
+                       ROW_NUMBER() OVER (PARTITION BY lable_code, intercept_qr_code ORDER BY id DESC) AS rn
+                FROM trace_lable_qrcode
+                WHERE is_deleted = 0
+            ) d
+            WHERE d.rn > 1
+        ) AS dup
+        WHERE t.id = dup.id
+    </update>
+
+    <select id="countLableQrcodeDup" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+            SELECT lable_code, intercept_qr_code
+            FROM trace_lable_qrcode
+            WHERE is_deleted = 0
+            GROUP BY lable_code, intercept_qr_code
+            HAVING COUNT(*) > 1
+        ) x
+    </select>
+
+    <!-- trace_lable_pattern: (lable_code, tire_sap_code) -->
+    <update id="softDeleteLablePatternDup">
+        UPDATE trace_lable_pattern AS t
+        SET is_deleted = 1,
+            updated_time = NOW(),
+            updated_by = #{updatedBy}
+        FROM (
+            SELECT id
+            FROM (
+                SELECT id,
+                       ROW_NUMBER() OVER (PARTITION BY lable_code, tire_sap_code ORDER BY id DESC) AS rn
+                FROM trace_lable_pattern
+                WHERE is_deleted = 0
+            ) d
+            WHERE d.rn > 1
+        ) AS dup
+        WHERE t.id = dup.id
+    </update>
+
+    <select id="countLablePatternDup" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+            SELECT lable_code, tire_sap_code
+            FROM trace_lable_pattern
+            WHERE is_deleted = 0
+            GROUP BY lable_code, tire_sap_code
+            HAVING COUNT(*) > 1
+        ) x
+    </select>
+
+    <!-- trace_mdm_product: prod_code 活数据完全重复，保留最大 prod_id -->
+    <update id="softDeleteMdmProductDup">
+        UPDATE trace_mdm_product AS t
+        SET is_deleted = 1,
+            updated_time = NOW(),
+            updated_by = #{updatedBy}
+        FROM (
+            SELECT id
+            FROM (
+                SELECT prod_id AS id,
+                       ROW_NUMBER() OVER (PARTITION BY prod_code ORDER BY prod_id DESC) AS rn
+                FROM trace_mdm_product
+                WHERE is_deleted = 0
+            ) d
+            WHERE d.rn > 1
+        ) AS dup
+        WHERE t.prod_id = dup.id
+    </update>
+
+    <select id="countMdmProductDup" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+            SELECT prod_code
+            FROM trace_mdm_product
+            WHERE is_deleted = 0
+            GROUP BY prod_code
+            HAVING COUNT(*) > 1
+        ) x
+    </select>
+
+    <!-- trace_mdm_qr_code: 会议键 (qr_code, bead_barcode, gy_do_number) 活数据完全重复 -->
+    <update id="softDeleteMdmQrCodeComboDup">
+        UPDATE trace_mdm_qr_code AS t
+        SET is_deleted = 1,
+            updated_time = NOW(),
+            updated_by = #{updatedBy}
+        FROM (
+            SELECT id
+            FROM (
+                SELECT id,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY qr_code, bead_barcode, gy_do_number
+                           ORDER BY id DESC
+                       ) AS rn
+                FROM trace_mdm_qr_code
+                WHERE is_deleted = 0
+            ) d
+            WHERE d.rn > 1
+        ) AS dup
+        WHERE t.id = dup.id
+    </update>
+
+    <select id="countMdmQrCodeComboDup" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+            SELECT qr_code, bead_barcode, gy_do_number
+            FROM trace_mdm_qr_code
+            WHERE is_deleted = 0
+            GROUP BY qr_code, bead_barcode, gy_do_number
+            HAVING COUNT(*) > 1
+        ) x
+    </select>
+
+    <!-- trace_mdm_qr_code_hash: 无软删字段，同 qr_code 保留最大 hash_id，其余物理删除 -->
+    <delete id="hardDeleteQrCodeHashDup">
+        DELETE FROM trace_mdm_qr_code_hash t
+        USING (
+            SELECT hash_id
+            FROM (
+                SELECT hash_id,
+                       ROW_NUMBER() OVER (PARTITION BY qr_code ORDER BY hash_id DESC) AS rn
+                FROM trace_mdm_qr_code_hash
+            ) d
+            WHERE d.rn > 1
+        ) AS dup
+        WHERE t.hash_id = dup.hash_id
+    </delete>
+
+    <select id="countQrCodeHashDup" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+            SELECT qr_code
+            FROM trace_mdm_qr_code_hash
+            GROUP BY qr_code
+            HAVING COUNT(*) > 1
+        ) x
+    </select>
+
+</mapper>

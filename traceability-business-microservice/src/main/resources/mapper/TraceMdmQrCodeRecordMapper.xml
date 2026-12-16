@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.TraceMdmQrCodeRecordMapper">
+    <insert id="insertBatch">
+        insert into trace_mdm_qr_code_record (
+        bead_barcode,
+        qr_code,
+        replacement_qr_code,
+        gy_do_number,
+        grouping_qr_code,
+        sap_material_number,
+        timestamp,
+        time_zone,
+        complete_flag,
+        order_code,
+        sp_code,
+        sp_name,
+        source,
+        updated_by,
+        updated_time,
+        created_by,
+        created_time,
+        is_deleted,
+        version
+        ) VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+            (
+            #{item.beadBarcode},
+
+            #{item.qrCode},
+
+            #{item.replacementQrCode},
+
+            #{item.gyDoNumber},
+
+            #{item.groupingQrCode},
+
+            #{item.sapMaterialNumber},
+
+            #{item.timestamp},
+
+            #{item.timeZone},
+
+            #{item.completeFlag},
+
+            #{item.orderCode},
+
+            #{item.spCode},
+
+            #{item.spName},
+
+            #{item.source},
+
+            #{item.updatedBy},
+
+            #{item.updatedTime},
+
+            #{item.createdBy},
+
+            #{item.createdTime},
+
+            #{item.isDeleted},
+
+            #{item.version}
+            )
+        </foreach>
+    </insert>
+
+    <select id="selectByCreated" resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceMdmQrCodeRecord">
+        select * from trace_mdm_qr_code_record where (CURRENT_DATE - CREATED_TIME::date)= 1 and IS_DELETED = 0
+    </select>
+</mapper>

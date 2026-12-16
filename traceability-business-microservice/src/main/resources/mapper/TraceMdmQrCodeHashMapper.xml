@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.TraceMdmQrCodeHashMapper">
+    <insert id="insertBatch">
+        INSERT INTO trace_mdm_qr_code_hash
+	        (
+	        VERSION,
+	        SALE_COUNTRY,
+	        QR_CODE,
+	        HASH,
+	        CREATE_DATE,
+	        CREATED_TIME,
+	        CREATED_BY,
+	        UPDATED_TIME,
+	        UPDATED_BY
+	        )
+        VALUES
+        <foreach collection="list" item="item" index="index" separator=",">
+        	(
+        	#{item.version},
+        	#{item.saleCountry},
+        	#{item.qrCode},
+        	#{item.hash},
+        	#{item.createDate},
+        	#{item.createdTime},
+        	#{item.createdBy},
+        	#{item.updatedTime},
+        	#{item.updatedBy}
+        	)
+        </foreach>
+    </insert>
+	<select id="getByQrCode" resultType="com.winchannel.traceability.commons.domain.traceability.model.TraceMdmQrCodeHash">
+		select * from trace_mdm_qr_code_hash t where t.qr_code = #{qrCode}
+	</select>
+</mapper>

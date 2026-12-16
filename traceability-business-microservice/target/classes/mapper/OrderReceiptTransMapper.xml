@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.winchannel.traceability.business.mapper.OrderReceiptTransMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.winchannel.traceability.commons.domain.traceability.model.OrderReceiptTrans">
+        <id column="trans_id" jdbcType="BIGINT" property="transId" />
+        <result column="gy_do_number" jdbcType="VARCHAR" property="gyDoNumber" />
+        <result column="created_time" jdbcType="TIMESTAMP" property="createdTime" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        trans_id, gy_do_number, created_time
+    </sql>
+
+</mapper>
